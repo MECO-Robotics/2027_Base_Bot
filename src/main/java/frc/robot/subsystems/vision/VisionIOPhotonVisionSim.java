@@ -2,9 +2,9 @@ package frc.robot.subsystems.vision;
 
 import static frc.robot.constants.vision.VisionConstants.aprilTagLayout;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Transform3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -34,12 +34,13 @@ public class VisionIOPhotonVisionSim extends VisionIOPhotonVision {
     // Initialize vision sim
     if (visionSim == null) {
       visionSim = new VisionSystemSim("main");
-      visionSim.addAprilTags(aprilTagLayout);
+      // visionSim.addAprilTags(aprilTagLayout);
     }
 
+    //TODO: wait until photonvision is updated due to lack of april tag field support to add april tag field layout
     // Add sim camera
     var cameraProperties = new SimCameraProperties();
-    cameraSim = new PhotonCameraSim(camera, cameraProperties, aprilTagLayout);
+    cameraSim = new PhotonCameraSim(camera, cameraProperties);
     visionSim.addCamera(cameraSim, robotToCamera);
   }
 

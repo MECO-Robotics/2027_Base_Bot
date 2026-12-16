@@ -25,12 +25,12 @@ import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 import frc.robot.constants.types.PositionJointConstants.EncoderType;
 import frc.robot.constants.types.PositionJointConstants.GravityType;
 import frc.robot.constants.types.PositionJointConstants.PositionJointGains;
@@ -137,7 +137,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
         externalEncoder = new IAbsoluteEncoder() {};
 
         encoderAlert =
-            new Alert(name, name + " does not use an external encoder 💀", AlertType.kInfo);
+            new Alert(name, name + " does not use an external encoder 💀", Level.LOW);
 
         leaderConfig.withFeedback(
             new FeedbackConfigs()
@@ -161,7 +161,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
             new Alert(
                 name,
                 name + " CANCoder Disconnected! CAN ID: " + config.encoderID(),
-                AlertType.kError);
+                Level.HIGH);
 
         leaderConfig.withFeedback(
             new FeedbackConfigs()
@@ -187,7 +187,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
             new Alert(
                 name,
                 name + " CANCoder Disconnected! CAN ID: " + config.encoderID(),
-                AlertType.kError);
+                Level.HIGH);
 
         leaderConfig.withFeedback(
             new FeedbackConfigs()
@@ -205,7 +205,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
             new Alert(
                 name,
                 name + " DIO Encoder Disconnected! DIO ID: " + config.encoderID(),
-                AlertType.kWarning);
+                Level.MEDIUM);
 
         tryUntilOk(5, () -> motors[0].getConfigurator().apply(leaderConfig));
 
@@ -217,7 +217,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
       default:
         externalEncoder = new IAbsoluteEncoder() {};
         encoderAlert =
-            new Alert(name, name + " does not use an external encoder 💀", AlertType.kInfo);
+            new Alert(name, name + " does not use an external encoder 💀", Level.LOW);
         break;
     }
 
@@ -235,7 +235,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
         new Alert(
             name,
             name + " Leader Motor Disconnected! CAN ID: " + config.canIds()[0],
-            AlertType.kError);
+            Level.HIGH);
 
     for (int i = 1; i < config.canIds().length; i++) {
       motorval = config.reversed()[i] ? MotorAlignmentValue.Opposed : MotorAlignmentValue.Aligned;
@@ -246,7 +246,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
           new Alert(
               name,
               name + " Follower Motor " + i + " Disconnected! CAN ID: " + config.canIds()[i],
-              AlertType.kError);
+              Level.HIGH);
 
       positions.add(motors[i].getPosition());
       velocities.add(motors[i].getVelocity());
@@ -404,7 +404,7 @@ public class PositionJointIOTalonFX implements PositionJointIO {
     brakeModeEnabled = enabled;
     NeutralModeValue neutralMode = enabled ? NeutralModeValue.Brake : NeutralModeValue.Coast;
     for (TalonFX motor : motors) {
-      motor.setNeutralMode(neutralMode);
+      motor.configNeutralMode(neutralMode);
     }
   }
 

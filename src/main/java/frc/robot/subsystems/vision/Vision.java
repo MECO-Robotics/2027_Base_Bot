@@ -2,17 +2,17 @@ package frc.robot.subsystems.vision;
 
 import static frc.robot.constants.vision.VisionConstants.*;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import org.wpilib.system.Timer;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.subsystems.vision.VisionIO.PoseObservationType;
 import frc.robot.systemcheck.DeviceHealth;
 import java.util.ArrayList;
@@ -63,8 +63,8 @@ public class Vision extends SubsystemBase {
     this.disconnectedAlerts = new Alert[io.length];
     for (int i = 0; i < inputs.length; i++) {
       disconnectedAlerts[i] =
-          new Alert(
-              "Vision camera " + Integer.toString(i) + " is disconnected.", AlertType.kWarning);
+          new Alert( "disconected camera",
+              "Vision camera " + Integer.toString(i) + " is disconnected.", Level.MEDIUM);
     }
   }
 
@@ -94,7 +94,7 @@ public class Vision extends SubsystemBase {
   /** Returns seconds since the last accepted absolute AprilTag correction. */
   public double getLastAbsoluteCorrectionAgeSeconds() {
     return Double.isFinite(lastAbsoluteCorrectionSeconds)
-        ? Math.max(0.0, Timer.getFPGATimestamp() - lastAbsoluteCorrectionSeconds)
+        ? Math.max(0.0, Timer.getTimestamp() - lastAbsoluteCorrectionSeconds)
         : Double.POSITIVE_INFINITY;
   }
 
@@ -133,7 +133,7 @@ public class Vision extends SubsystemBase {
 
   /** Returns tags seen recently enough to bridge normal gaps between camera frames. */
   public int[] getVisibleTagIds() {
-    double nowSeconds = Timer.getFPGATimestamp();
+    double nowSeconds = Timer.getTimestamp();
     return recentTagTimestamps.entrySet().stream()
         .filter(entry -> nowSeconds - entry.getValue() <= visibleTagRetentionSeconds)
         .mapToInt(Map.Entry::getKey)
@@ -156,7 +156,7 @@ public class Vision extends SubsystemBase {
       io[i].updateInputs(inputs[i]);
       Logger.processInputs("Vision/Camera" + Integer.toString(i), inputs[i]);
     }
-    double nowSeconds = Timer.getFPGATimestamp();
+    double nowSeconds = Timer.getTimestamp();
     for (VisionIOInputsAutoLogged input : inputs) {
       for (int tagId : input.tagIds) {
         recentTagTimestamps.put(tagId, nowSeconds);

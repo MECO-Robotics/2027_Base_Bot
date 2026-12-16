@@ -1,7 +1,7 @@
 package frc.robot.util.encoder;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.DutyCycleEncoder;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.hardware.rotation.DutyCycleEncoder;
 
 public class AbsoluteMagEncoder implements IAbsoluteEncoder {
   private final DutyCycleEncoder encoder;

@@ -1,13 +1,13 @@
 package frc.robot.subsystems.position_joint;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.commands.position_joint.PositionJointPositionCommand;
 import frc.robot.commands.position_joint.PositionJointVelocityCommand;
 import frc.robot.constants.types.PositionJointConstants.PositionJointGains;
+import frc.robot.subsystems.drive.Telemetry;
 import frc.robot.systemcheck.DeviceHealth;
 import frc.robot.systemcheck.MotorHealthData;
 import frc.robot.systemcheck.SystemCheckConstants;
@@ -94,14 +94,15 @@ public class PositionJoint extends SubsystemBase {
     // startup.
     positionJoint.setGains(gains);
 
-    SmartDashboard.putData(name, this);
+    //TODO: fix this
+    // Telemetry.log(name, this);
   }
 
   @Override
   public void periodic() {
     positionJoint.updateInputs(inputs);
     Logger.processInputs(name, inputs);
-    double nowSeconds = edu.wpi.first.wpilibj.Timer.getFPGATimestamp();
+    double nowSeconds = org.wpilib.system.Timer.getTimestamp();
     if (nowSeconds - lastHealthPollSeconds >= SystemCheckConstants.HEALTH_POLL_PERIOD_SECONDS) {
       positionJoint.updateHealth(motorHealth);
       lastHealthPollSeconds = nowSeconds;
@@ -172,7 +173,7 @@ public class PositionJoint extends SubsystemBase {
         (values) -> {
           Command currentCommand = getCurrentCommand();
           if (currentCommand == null || currentCommand == getDefaultCommand()) {
-            goalPosition = MathUtil.clamp(values[0], values[1], values[2]);
+            goalPosition = Math.clamp(values[0], values[1], values[2]);
           }
         },
         kSetpoint,
@@ -203,7 +204,7 @@ public class PositionJoint extends SubsystemBase {
     requestedPosition = position;
     openLoopMode = false;
     commandedVoltage = 0.0;
-    double clampedPosition = MathUtil.clamp(position, kMinPosition.get(), kMaxPosition.get());
+    double clampedPosition = Math.clamp(position, kMinPosition.get(), kMaxPosition.get());
     if (Math.abs(clampedPosition - goalPosition) > 1e-9) {
       disableComplianceHold();
     }

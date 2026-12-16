@@ -1,17 +1,17 @@
 package frc.robot.util.feedforwards;
 
-import static edu.wpi.first.units.Units.Radians;
-import static edu.wpi.first.units.Units.RadiansPerSecond;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Radians;
+import static org.wpilib.units.Units.RadiansPerSecond;
+import static org.wpilib.units.Units.Volts;
 
-import edu.wpi.first.math.controller.proto.ArmFeedforwardProto;
-import edu.wpi.first.math.controller.struct.ArmFeedforwardStruct;
-import edu.wpi.first.math.jni.ArmFeedforwardJNI;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.util.protobuf.ProtobufSerializable;
-import edu.wpi.first.util.struct.StructSerializable;
+import org.wpilib.math.controller.ArmFeedforward;
+import org.wpilib.math.controller.proto.ArmFeedforwardProto;
+import org.wpilib.math.controller.struct.ArmFeedforwardStruct;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.util.protobuf.ProtobufSerializable;
+import org.wpilib.util.struct.StructSerializable;
 
 /**
  * A helper class that computes feedforward outputs for a simple arm (modeled as a motor acting
@@ -183,8 +183,8 @@ public class TunableArmFeedforward
    */
   public double calculate(
       double currentAngle, double currentVelocity, double nextVelocity, double dt) {
-    return ArmFeedforwardJNI.calculate(
-        ks, kv, ka, kg, currentAngle, currentVelocity, nextVelocity, dt);
+    return new ArmFeedforward(ks, kv, ka, kg, dt)
+      .calculate(currentAngle, currentVelocity, nextVelocity);
   }
 
   /**
@@ -217,15 +217,16 @@ public class TunableArmFeedforward
   public Voltage calculate(
       Angle currentAngle, AngularVelocity currentVelocity, AngularVelocity nextVelocity) {
     return Volts.of(
-        ArmFeedforwardJNI.calculate(
+        new ArmFeedforward(
             ks,
             kv,
             ka,
             kg,
+            m_dt)
+          .calculate(
             currentAngle.in(Radians),
             currentVelocity.in(RadiansPerSecond),
-            nextVelocity.in(RadiansPerSecond),
-            m_dt));
+            nextVelocity.in(RadiansPerSecond)));
   }
 
   // Rearranging the main equation from the calculate() method yields the

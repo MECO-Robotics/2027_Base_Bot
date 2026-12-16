@@ -1,8 +1,8 @@
 package frc.robot.subsystems.position_joint;
 
-import static edu.wpi.first.units.Units.Rotations;
-import static edu.wpi.first.units.Units.RotationsPerSecond;
-import static edu.wpi.first.units.Units.RotationsPerSecondPerSecond;
+import static org.wpilib.units.Units.Rotations;
+import static org.wpilib.units.Units.RotationsPerSecond;
+import static org.wpilib.units.Units.RotationsPerSecondPerSecond;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
@@ -26,13 +26,14 @@ import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.simulation.BatterySim;
-import edu.wpi.first.wpilibj.simulation.DCMotorSim;
-import edu.wpi.first.wpilibj.simulation.ElevatorSim;
-import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.math.util.Units;
+import org.wpilib.system.RobotController;
+import org.wpilib.simulation.BatterySim;
+import org.wpilib.simulation.DCMotorSim;
+import org.wpilib.simulation.ElevatorSim;
+import org.wpilib.simulation.RoboRioSim;
 import frc.robot.constants.types.PositionJointConstants.GravityType;
 import frc.robot.constants.types.PositionJointConstants.MechanismType;
 import frc.robot.constants.types.PositionJointConstants.PositionJointGains;
@@ -106,7 +107,7 @@ public class PositionJointIOSimTalonFX implements PositionJointIO {
           config.momentOfInertiaKgMetersSquared() * config.gearRatio() * config.gearRatio();
       rotationalSim =
           new DCMotorSim(
-              LinearSystemId.createDCMotorSystem(
+              Models.singleJointedArmFromPhysicalConstants(
                   simMotorModel, outputSideMoiKgMetersSquared, config.gearRatio()),
               simMotorModel);
       linearSim = null;
@@ -337,23 +338,23 @@ public class PositionJointIOSimTalonFX implements PositionJointIO {
 
   private double getMechanismPosition() {
     if (config.mechanismType() == MechanismType.LINEAR) {
-      return linearSim.getPositionMeters();
+      return linearSim.getPosition();
     }
-    return rotationalSim.getAngularPosition().in(Rotations);
+    return Units.radiansToRotations(rotationalSim.getAngularPosition());
   }
 
   private double getMechanismVelocity() {
     if (config.mechanismType() == MechanismType.LINEAR) {
-      return linearSim.getVelocityMetersPerSecond();
+      return linearSim.getVelocity();
     }
-    return rotationalSim.getAngularVelocity().in(RotationsPerSecond);
+    return Units.radiansToRotations(rotationalSim.getAngularVelocity());
   }
 
   private double getMechanismAcceleration() {
     if (config.mechanismType() == MechanismType.LINEAR) {
       return 0.0;
     }
-    return rotationalSim.getAngularAcceleration().in(RotationsPerSecondPerSecond);
+    return Units.radiansToRotations(rotationalSim.getAngularAcceleration());
   }
 
   private double currentPositionWithFeedforwardOffset() {
@@ -381,9 +382,9 @@ public class PositionJointIOSimTalonFX implements PositionJointIO {
 
   private double getSimulationCurrentDrawAmps() {
     if (config.mechanismType() == MechanismType.LINEAR) {
-      return linearSim.getCurrentDrawAmps();
+      return linearSim.getCurrentDraw();
     }
-    return rotationalSim.getCurrentDrawAmps();
+    return rotationalSim.getCurrentDraw();
   }
 
   private boolean shouldHoldBrake(double appliedVoltage, double mechanismVelocity) {

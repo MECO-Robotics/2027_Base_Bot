@@ -2,12 +2,13 @@ package frc.robot.util.mechanical_advantage.swerve;
 
 import static frc.robot.util.mechanical_advantage.EqualsUtil.*;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.geometry.Twist2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Twist2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveDriveKinematics;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+
 import frc.robot.util.mechanical_advantage.EqualsUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,7 @@ import org.littletonrobotics.junction.Logger;
 /**
  * "Inspired" by FRC team 254. See the license file in the root directory of this project.
  *
- * <p>Takes a prior setpoint (ChassisSpeeds), a desired setpoint (from a driver, or from a path
+ * <p>Takes a prior setpoint (ChassisVelocities), a desired setpoint (from a driver, or from a path
  * follower), and outputs a new setpoint that respects all of the kinematic constraints on module
  * rotation speed and wheel velocity/acceleration. By generating a new setpoint every iteration, the
  * robot will converge to the desired setpoint quickly while avoiding any intermediate state that is
@@ -193,17 +194,17 @@ public class SwerveSetpointGenerator {
   public SwerveSetpoint generateSetpoint(
       final ModuleLimits limits,
       final SwerveSetpoint prevSetpoint,
-      ChassisSpeeds desiredState,
+      ChassisVelocities desiredState,
       Translation2d centerOfRotation,
       double dt) {
     final Translation2d[] modules = moduleLocations;
 
-    SwerveModuleState[] desiredModuleState =
-        kinematics.toSwerveModuleStates(desiredState, centerOfRotation);
+    SwerveModuleVelocity[] desiredModuleState =
+        kinematics.toSwerveModuleVelocities(desiredState, centerOfRotation);
     // Make sure desiredState respects velocity limits.
     if (limits.maxDriveVelocity() > 0.0) {
-      SwerveDriveKinematics.desaturateWheelSpeeds(desiredModuleState, limits.maxDriveVelocity());
-      desiredState = kinematics.toChassisSpeeds(desiredModuleState);
+      desiredModuleState = SwerveDriveKinematics.desaturateWheelVelocities(desiredModuleState, limits.maxDriveVelocity());
+      desiredState = kinematics.toChassisVelocities(desiredModuleState);
     }
 
     // Special case: desiredState is a complete stop. In this case, module angle is
@@ -214,7 +215,7 @@ public class SwerveSetpointGenerator {
       need_to_steer = false;
       for (int i = 0; i < modules.length; ++i) {
         desiredModuleState[i].angle = prevSetpoint.moduleStates()[i].angle;
-        desiredModuleState[i].speedMetersPerSecond = 0.0;
+        desiredModuleState[i].velocity = 0.0;
       }
     }
 
@@ -229,20 +230,20 @@ public class SwerveSetpointGenerator {
     for (int i = 0; i < modules.length; ++i) {
       prev_vx[i] =
           prevSetpoint.moduleStates()[i].angle.getCos()
-              * prevSetpoint.moduleStates()[i].speedMetersPerSecond;
+              * prevSetpoint.moduleStates()[i].velocity;
       prev_vy[i] =
           prevSetpoint.moduleStates()[i].angle.getSin()
-              * prevSetpoint.moduleStates()[i].speedMetersPerSecond;
+              * prevSetpoint.moduleStates()[i].velocity;
       prev_heading[i] = prevSetpoint.moduleStates()[i].angle;
-      if (prevSetpoint.moduleStates()[i].speedMetersPerSecond < 0.0) {
+      if (prevSetpoint.moduleStates()[i].velocity < 0.0) {
         prev_heading[i] = prev_heading[i].rotateBy(Rotation2d.fromRadians(Math.PI));
       }
       desired_vx[i] =
-          desiredModuleState[i].angle.getCos() * desiredModuleState[i].speedMetersPerSecond;
+          desiredModuleState[i].angle.getCos() * desiredModuleState[i].velocity;
       desired_vy[i] =
-          desiredModuleState[i].angle.getSin() * desiredModuleState[i].speedMetersPerSecond;
+          desiredModuleState[i].angle.getSin() * desiredModuleState[i].velocity;
       desired_heading[i] = desiredModuleState[i].angle;
-      if (desiredModuleState[i].speedMetersPerSecond < 0.0) {
+      if (desiredModuleState[i].velocity < 0.0) {
         desired_heading[i] = desired_heading[i].rotateBy(Rotation2d.fromRadians(Math.PI));
       }
       if (all_modules_should_flip) {
@@ -262,7 +263,7 @@ public class SwerveSetpointGenerator {
       // the complement
       // of the desired
       // angle, and accelerate again.
-      return generateSetpoint(limits, prevSetpoint, new ChassisSpeeds(), centerOfRotation, dt);
+      return generateSetpoint(limits, prevSetpoint, new ChassisVelocities(), centerOfRotation, dt);
     }
 
     // Compute the deltas between start and goal. We can then interpolate from the
@@ -271,10 +272,10 @@ public class SwerveSetpointGenerator {
     // find the amount we can move from start towards goal in this cycle such that
     // no kinematic
     // limit is exceeded.
-    double dx = desiredState.vxMetersPerSecond - prevSetpoint.chassisSpeeds().vxMetersPerSecond;
-    double dy = desiredState.vyMetersPerSecond - prevSetpoint.chassisSpeeds().vyMetersPerSecond;
+    double dx = desiredState.vx - prevSetpoint.chassisSpeeds().vx;
+    double dy = desiredState.vy - prevSetpoint.chassisSpeeds().vy;
     double dtheta =
-        desiredState.omegaRadiansPerSecond - prevSetpoint.chassisSpeeds().omegaRadiansPerSecond;
+        desiredState.omega - prevSetpoint.chassisSpeeds().omega;
 
     // 's' interpolates between start and goal. At 0, we are at prevState and at 1,
     // we are at
@@ -301,12 +302,12 @@ public class SwerveSetpointGenerator {
         continue;
       }
       overrideSteering.add(Optional.empty());
-      if (epsilonEquals(prevSetpoint.moduleStates()[i].speedMetersPerSecond, 0.0)) {
+      if (epsilonEquals(prevSetpoint.moduleStates()[i].velocity, 0.0)) {
         // If module is stopped, we know that we will need to move straight to the final
         // steering
         // angle, so limit based
         // purely on rotation in place.
-        if (epsilonEquals(desiredModuleState[i].speedMetersPerSecond, 0.0)) {
+        if (epsilonEquals(desiredModuleState[i].velocity, 0.0)) {
           // Goal angle doesn't matter. Just leave module at its current angle.
           overrideSteering.set(i, Optional.of(prevSetpoint.moduleStates()[i].angle));
           continue;
@@ -420,12 +421,12 @@ public class SwerveSetpointGenerator {
       min_s = Math.min(min_s, s);
     }
 
-    ChassisSpeeds retSpeeds =
-        new ChassisSpeeds(
-            prevSetpoint.chassisSpeeds().vxMetersPerSecond + min_s * dx,
-            prevSetpoint.chassisSpeeds().vyMetersPerSecond + min_s * dy,
-            prevSetpoint.chassisSpeeds().omegaRadiansPerSecond + min_s * dtheta);
-    var retStates = kinematics.toSwerveModuleStates(retSpeeds, centerOfRotation);
+    ChassisVelocities retSpeeds =
+        new ChassisVelocities(
+            prevSetpoint.chassisSpeeds().vx + min_s * dx,
+            prevSetpoint.chassisSpeeds().vy + min_s * dy,
+            prevSetpoint.chassisSpeeds().omega + min_s * dtheta);
+    var retStates = kinematics.toSwerveModuleVelocities(retSpeeds, centerOfRotation);
     double[] azimuthVelocityFF = new double[4];
 
     for (int i = 0; i < modules.length; ++i) {
@@ -433,7 +434,7 @@ public class SwerveSetpointGenerator {
       if (maybeOverride.isPresent()) {
         var override = maybeOverride.get();
         if (flipHeading(retStates[i].angle.unaryMinus().rotateBy(override))) {
-          retStates[i].speedMetersPerSecond *= -1.0;
+          retStates[i].velocity *= -1.0;
         }
         retStates[i].angle = override;
       }
@@ -441,7 +442,7 @@ public class SwerveSetpointGenerator {
           prevSetpoint.moduleStates()[i].angle.unaryMinus().rotateBy(retStates[i].angle);
       if (flipHeading(deltaRotation)) {
         retStates[i].angle = retStates[i].angle.rotateBy(Rotation2d.fromRadians(Math.PI));
-        retStates[i].speedMetersPerSecond *= -1.0;
+        retStates[i].velocity *= -1.0;
       }
       azimuthVelocityFF[i] =
           prevSetpoint

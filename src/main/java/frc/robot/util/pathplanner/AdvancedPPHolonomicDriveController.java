@@ -3,10 +3,10 @@ package frc.robot.util.pathplanner;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.controllers.PathFollowingController;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectoryState;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
 import frc.robot.util.mechanical_advantage.LoggedTunableNumber;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
@@ -133,7 +133,7 @@ public class AdvancedPPHolonomicDriveController implements PathFollowingControll
    * @param currentSpeeds Current robot relative chassis speeds
    */
   @Override
-  public void reset(Pose2d currentPose, ChassisSpeeds currentSpeeds) {
+  public void reset(Pose2d currentPose, ChassisVelocities currentSpeeds) {
     xController.reset();
     yController.reset();
     rotationController.reset();
@@ -147,13 +147,13 @@ public class AdvancedPPHolonomicDriveController implements PathFollowingControll
    * @return The next robot relative output of the path following controller
    */
   @Override
-  public ChassisSpeeds calculateRobotRelativeSpeeds(
+  public ChassisVelocities calculateRobotRelativeSpeeds(
       Pose2d currentPose, PathPlannerTrajectoryState targetState) {
-    double xFF = targetState.fieldSpeeds.vxMetersPerSecond;
-    double yFF = targetState.fieldSpeeds.vyMetersPerSecond;
+    double xFF = targetState.fieldSpeeds.vx;
+    double yFF = targetState.fieldSpeeds.vy;
 
     if (!this.isEnabled) {
-      return ChassisSpeeds.fromFieldRelativeSpeeds(xFF, yFF, 0, currentPose.getRotation());
+      return new ChassisVelocities(xFF, yFF, 0).toFieldRelative(currentPose.getRotation());
     }
 
     double xFeedback =
@@ -172,7 +172,7 @@ public class AdvancedPPHolonomicDriveController implements PathFollowingControll
         rotationController.calculate(
             currentPose.getRotation().getRadians(),
             targetRotation.getRadians() + rotSetpointIncrement.getAsDouble());
-    double rotationFF = targetState.fieldSpeeds.omegaRadiansPerSecond;
+    double rotationFF = targetState.fieldSpeeds.omega;
 
     if (xFeedbackOverride != null) {
       xFeedback = xFeedbackOverride.getAsDouble();
@@ -199,8 +199,8 @@ public class AdvancedPPHolonomicDriveController implements PathFollowingControll
         rotationalI,
         rotationalD);
 
-    return ChassisSpeeds.fromFieldRelativeSpeeds(
-        xFF + xFeedback, yFF + yFeedback, rotationFF + rotationFeedback, currentPose.getRotation());
+    return new ChassisVelocities( xFF + xFeedback, yFF + yFeedback, rotationFF + rotationFeedback)
+    .toFieldRelative(currentPose.getRotation());
   }
 
   /**

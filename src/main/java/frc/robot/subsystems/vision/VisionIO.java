@@ -1,9 +1,9 @@
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform3d;
 import frc.robot.constants.Constants;
 import frc.robot.subsystems.vision.VisionIOLimelight.LimelightPoseMode;
 import java.util.function.Supplier;
@@ -22,7 +22,7 @@ public interface VisionIO {
     public boolean inertialConnected = false;
     /** Latest simple target observation (tx/ty) for servo use cases. */
     public TargetObservation latestTargetObservation =
-        new TargetObservation(Rotation2d.kZero, Rotation2d.kZero, 0);
+        new TargetObservation(Rotation2d.ZERO, Rotation2d.ZERO, 0);
     /** Pose observations produced this cycle. */
     public PoseObservation[] poseObservations = new PoseObservation[0];
     /** Tag IDs observed this cycle. */
@@ -112,21 +112,21 @@ public interface VisionIO {
    * <p>Real mode uses hardware QuestNav anchored by PhotonVision. Sim mode uses a QuestNav inertial
    * simulator anchored by PhotonVision simulation.
    */
-  public static VisionIO questNavWithPhoton(
-      String photonCameraName,
-      Transform3d robotToQuest,
-      Transform3d robotToPhotonCamera,
-      Supplier<Pose2d> simPoseSupplier) {
-    return fromMode(
-        () ->
-            new VisionIOQuestNav(
-                robotToQuest, new VisionIOPhotonVision(photonCameraName, robotToPhotonCamera)),
-        () ->
-            new VisionIOQuestNavSim(
-                simPoseSupplier,
-                new VisionIOPhotonVisionSim(
-                    photonCameraName, robotToPhotonCamera, simPoseSupplier)));
-  }
+  // public static VisionIO questNavWithPhoton(
+  //     String photonCameraName,
+  //     Transform3d robotToQuest,
+  //     Transform3d robotToPhotonCamera,
+  //     Supplier<Pose2d> simPoseSupplier) {
+  //   return fromMode(
+  //       () ->
+  //           new VisionIOQuestNav(
+  //               robotToQuest, new VisionIOPhotonVision(photonCameraName, robotToPhotonCamera)),
+  //       () ->
+  //           new VisionIOQuestNavSim(
+  //               simPoseSupplier,
+  //               new VisionIOPhotonVisionSim(
+  //                   photonCameraName, robotToPhotonCamera, simPoseSupplier)));
+  // }
 
   /**
    * Creates mode-appropriate Limelight vision IO.

@@ -1,8 +1,8 @@
 package frc.robot.constants;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.framework.RobotBase;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
 
@@ -32,13 +32,13 @@ public final class Constants {
   }
 
   public static boolean isAllianceRed() {
-    Optional<Alliance> alliance = DriverStation.getAlliance();
+    Optional<Alliance> alliance = MatchState.getAlliance();
     boolean yes = false;
     if (alliance.isPresent()) {
-      if (alliance.get() == Alliance.Red) {
+      if (alliance.get() == Alliance.RED) {
         yes = true;
       }
-      if (alliance.get() == Alliance.Blue) {
+      if (alliance.get() == Alliance.BLUE) {
         yes = false;
       }
     }

@@ -1,6 +1,6 @@
 package frc.robot.subsystems.digital_sensor;
 
-import edu.wpi.first.wpilibj.DigitalInput;
+import org.wpilib.hardware.discrete.DigitalInput;
 import frc.robot.constants.sensors.DigitalSensorConstants.DigitalSensorConfig;
 
 public class DigitalSensorIODigitalInput implements DigitalSensorIO {

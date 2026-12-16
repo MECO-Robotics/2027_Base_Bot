@@ -7,10 +7,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.wpilib.hardware.bus.CANPort;
+
 /** Low-rate status polling for every CAN network used by the robot. */
 public final class SystemCheckCanMonitor {
   private final List<CANBus> buses =
-      List.of(CANBus.roboRIO(), new CANBus(DrivetrainConstants.CAN_BUS.getName()));
+      List.of(new CANBus(CANPort.CAN_S0), new CANBus(DrivetrainConstants.CAN_BUS.getName()));
 
   /** Polls all CAN networks. This should be called at the 2 Hz health rate. */
   public List<CanBusSnapshot> poll() {
@@ -20,15 +22,14 @@ public final class SystemCheckCanMonitor {
       try {
         CANBus.CANBusStatus status = bus.getStatus();
         snapshots.add(
-            new CanBusSnapshot(
-                displayName,
-                status.Status.isOK(),
-                status.Status.toString(),
-                status.BusUtilization,
-                status.BusOffCount,
-                status.TxFullCount,
-                status.REC,
-                status.TEC));
+            new CanBusSnapshot(displayName,
+               status.Status.isOK(),
+               status.Status.toString(),
+               status.BusUtilization,
+               (int)status.BusOffCount,
+               (int)status.TxFullCount,
+               status.REC,
+               status.TEC));
       } catch (RuntimeException exception) {
         snapshots.add(
             new CanBusSnapshot(

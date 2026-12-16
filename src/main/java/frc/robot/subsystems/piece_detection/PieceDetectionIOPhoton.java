@@ -1,10 +1,10 @@
 package frc.robot.subsystems.piece_detection;
 
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 import frc.robot.constants.vision.PieceDetectionConstants.PieceDetectionConfig;
 import frc.robot.util.mechanical_advantage.LoggedTunableNumber;
 import java.util.List;
@@ -31,7 +31,7 @@ public class PieceDetectionIOPhoton implements PieceDetectionIO {
 
     this.kDistance = new LoggedTunableNumber(name + "/Gains/kDistance", kDistance);
 
-    cameraDisconnected = new Alert(name, name + " disconnected!", AlertType.kWarning);
+    cameraDisconnected = new Alert(name, name + " disconnected!", Level.MEDIUM);
   }
 
   @Override

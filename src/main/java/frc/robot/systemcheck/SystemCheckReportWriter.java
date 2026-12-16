@@ -1,7 +1,7 @@
 package frc.robot.systemcheck;
 
-import edu.wpi.first.net.WebServer;
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.net.WebServer;
+import org.wpilib.framework.RobotBase;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;

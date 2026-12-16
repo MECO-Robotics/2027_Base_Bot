@@ -26,7 +26,7 @@ public final class SystemCheckLiveServer implements AutoCloseable {
   SystemCheckLiveServer(int port) throws IOException {
     byte[] page =
         java.nio.file.Files.readAllBytes(
-            edu.wpi.first.wpilibj.Filesystem.getDeployDirectory()
+            org.wpilib.system.Filesystem.getDeployDirectory()
                 .toPath()
                 .resolve("systemcheck/live.html"));
     server = HttpServer.create(new InetSocketAddress(port), 4);

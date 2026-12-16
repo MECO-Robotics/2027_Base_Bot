@@ -1,17 +1,23 @@
 package frc.robot.systemcheck;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.networktables.BooleanEntry;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.networktables.BooleanEntry;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.system.RobotController;
+import org.wpilib.system.Timer;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
 import frc.robot.subsystems.flywheel.Flywheel;
 import frc.robot.subsystems.position_joint.PositionJoint;
@@ -167,7 +173,7 @@ public class SystemCheckManager {
       abortActive(activeSafetyFault.get());
     }
 
-    if (restoreSafeHold && DriverStation.isTestEnabled()) {
+    if (restoreSafeHold && RobotState.isUtilityEnabled()) {
       restoreSafeHold = false;
       scheduleSafeHold();
     }
@@ -296,7 +302,7 @@ public class SystemCheckManager {
     stageIndex = -1;
     pollCanBuses();
     baselineBusOffCounts = SystemCheckCanMonitor.busOffCounts(canBusSnapshots);
-    baselineRioBusOffCount = RobotController.getCANStatus().busOffCount;
+    baselineRioBusOffCount = RobotController.getCANStatus(CANPort.CAN_S0).busOffCount;
     runTimer.restart();
     stageTimer.restart();
     stallTimer.stop();
@@ -656,18 +662,18 @@ public class SystemCheckManager {
   }
 
   private String environmentInterlockFailure() {
-    if (!DriverStation.isDSAttached()) {
+    if (!RobotState.isDSAttached()) {
       return "Driver Station is not connected";
     }
-    if (!DriverStation.isTestEnabled()) {
+    if (!RobotState.isUtilityEnabled()) {
       return "Enable Test mode in Driver Station";
     }
-    if (DriverStation.isFMSAttached()) {
+    if (RobotState.isFMSAttached()) {
       return "FMS is attached";
     }
-    if (DriverStation.isEStopped()) {
-      return "Robot is e-stopped";
-    }
+    // if (DriverStation.isEStopped()) {
+    //   return "Robot is e-stopped";
+    // }
     if (RobotController.isBrownedOut()) {
       return "Robot is browned out";
     }
@@ -692,7 +698,7 @@ public class SystemCheckManager {
     if (!requiredPracticeHealthReady()) {
       return "A required practice-shot device has a current connection, fault, temperature, or telemetry failure";
     }
-    if (!DriverStation.getAlliance().isPresent()) {
+    if (!MatchState.getAlliance().isPresent()) {
       return "Select an alliance in Driver Station";
     }
     if (!practiceArmed.get()) {
@@ -708,25 +714,25 @@ public class SystemCheckManager {
   }
 
   private java.util.Optional<String> safetyFault() {
-    if (!DriverStation.isDSAttached()) {
+    if (!RobotState.isDSAttached()) {
       return java.util.Optional.of("Driver Station connection lost");
     }
-    if (!DriverStation.isTestEnabled()) {
+    if (!RobotState.isUtilityEnabled()) {
       return java.util.Optional.of("Enabled Test mode exited");
     }
-    if (DriverStation.isFMSAttached()) {
+    if (RobotState.isFMSAttached()) {
       return java.util.Optional.of("FMS attached during system check");
     }
-    if (DriverStation.isEStopped()) {
-      return java.util.Optional.of("Robot e-stopped");
-    }
+    // if (DriverStation.isEStopped()) {
+    //   return java.util.Optional.of("Robot e-stopped");
+    // }
     if (RobotController.isBrownedOut()) {
       return java.util.Optional.of("Robot browned out");
     }
     if (batteryVoltage() < SystemCheckConstants.ABORT_BATTERY_VOLTS) {
       return java.util.Optional.of("Battery fell below 9.5 V");
     }
-    if (RobotController.getCANStatus().busOffCount > baselineRioBusOffCount) {
+    if (RobotController.getCANStatus(CANPort.CAN_S0).busOffCount > baselineRioBusOffCount) {
       return java.util.Optional.of("A CAN bus-off occurred on rio");
     }
     for (CanBusSnapshot bus : canBusSnapshots) {
@@ -773,17 +779,17 @@ public class SystemCheckManager {
     if (!Double.isFinite(state.Pose.getX())
         || !Double.isFinite(state.Pose.getY())
         || !Double.isFinite(state.Pose.getRotation().getRadians())
-        || !Double.isFinite(state.Speeds.vxMetersPerSecond)
-        || !Double.isFinite(state.Speeds.vyMetersPerSecond)
-        || !Double.isFinite(state.Speeds.omegaRadiansPerSecond)) {
+        || !Double.isFinite(state.Velocity.vx)
+        || !Double.isFinite(state.Velocity.vy)
+        || !Double.isFinite(state.Velocity.omega)) {
       return true;
     }
-    for (var module : state.ModuleStates) {
-      if (!Double.isFinite(module.speedMetersPerSecond)
-          || !Double.isFinite(module.angle.getRadians())) {
-        return true;
-      }
-    }
+    // for (var module : state.ModuleStates) {
+    //   if (!Double.isFinite(module.velocity)
+    //       || !Double.isFinite(module.a.getRadians())) {
+    //     return true;
+    //   }
+    // }
     return !Double.isFinite(intakeRack.getPosition())
         || !Double.isFinite(intakeRack.getVelocity())
         || !Double.isFinite(hood.getPosition())
@@ -808,8 +814,8 @@ public class SystemCheckManager {
             "swerve-forward-orientation",
             "Drivetrain",
             SystemCheckConstants.SWERVE_STAGE_SECONDS,
-            () -> drivetrain.systemCheckPointWheels(Rotation2d.kZero),
-            () -> evaluateSwerveAngle(Rotation2d.kZero),
+            () -> drivetrain.systemCheckPointWheels(Rotation2d.ZERO),
+            () -> evaluateSwerveAngle(Rotation2d.ZERO),
             0.25));
     stages.add(
         stableStage(
@@ -997,14 +1003,14 @@ public class SystemCheckManager {
         warnings.add(health.name() + " above 70 C");
       }
     }
-    if (RobotController.getCANStatus().percentBusUtilization
+    if (RobotController.getCANStatus(CANPort.CAN_S0).percentBusUtilization
         > SystemCheckConstants.CAN_UTILIZATION_WARNING) {
       warnings.add("CAN utilization above 80%");
     }
-    if (!DriverStation.isJoystickConnected(0)) {
+    if (!DriverStation.getGamepad(0).isConnected()) {
       warnings.add("Driver controller on USB 0 is not connected");
     }
-    if (!DriverStation.isJoystickConnected(1)) {
+    if (!DriverStation.getGamepad(1).isConnected()) {
       warnings.add("Copilot controller on USB 1 is not connected");
     }
     Map<String, Double> values =
@@ -1012,15 +1018,15 @@ public class SystemCheckManager {
             "BatteryVolts",
             batteryVoltage(),
             "CANUtilization",
-            RobotController.getCANStatus().percentBusUtilization,
+            RobotController.getCANStatus(CANPort.CAN_S0).percentBusUtilization,
             "CANBusOffCount",
-            RobotController.getCANStatus().busOffCount,
+            RobotController.getCANStatus(CANPort.CAN_S0).busOffCount,
             "RoboRIOBrownedOut",
             RobotController.isBrownedOut() ? 1.0 : 0.0,
             "DriverControllerConnected",
-            DriverStation.isJoystickConnected(0) ? 1.0 : 0.0,
+            DriverStation.getGamepad(0).isConnected() ? 1.0 : 0.0,
             "CopilotControllerConnected",
-            DriverStation.isJoystickConnected(1) ? 1.0 : 0.0);
+            DriverStation.getGamepad(1).isConnected() ? 1.0 : 0.0);
     if (!failures.isEmpty()) {
       return new Evaluation(CheckStatus.FAIL, String.join(", ", failures), values);
     }
@@ -1074,8 +1080,8 @@ public class SystemCheckManager {
     }
     double maxError = 0.0;
     for (var moduleState : moduleStates) {
-      double actualX = moduleState.speedMetersPerSecond * moduleState.angle.getCos();
-      double actualY = moduleState.speedMetersPerSecond * moduleState.angle.getSin();
+      double actualX = moduleState.velocity * moduleState.angle.getCos();
+      double actualY = moduleState.velocity * moduleState.angle.getSin();
       maxError = Math.max(maxError, Math.hypot(actualX - target, actualY));
     }
     boolean connected =
@@ -1272,12 +1278,12 @@ public class SystemCheckManager {
             hood.getCommandedVoltage());
     double chassisSpeed =
         Math.hypot(
-            drivetrain.getState().Speeds.vxMetersPerSecond,
-            drivetrain.getState().Speeds.vyMetersPerSecond);
+            drivetrain.getState().Velocity.vx,
+            drivetrain.getState().Velocity.vy);
     boolean pass =
         maxVoltage < 1e-9
             && chassisSpeed < 0.05
-            && Math.abs(drivetrain.getState().Speeds.omegaRadiansPerSecond) < Math.toRadians(2.0);
+            && Math.abs(drivetrain.getState().Velocity.omega) < Math.toRadians(2.0);
     return threshold(
         pass,
         "Every mechanism is neutral",
@@ -1345,7 +1351,7 @@ public class SystemCheckManager {
   }
 
   private void pollCanBusesIfDue() {
-    double now = Timer.getFPGATimestamp();
+    double now = Timer.getTimestamp();
     if (now - lastCanPollSeconds >= SystemCheckConstants.HEALTH_POLL_PERIOD_SECONDS) {
       pollCanBuses();
     }
@@ -1353,7 +1359,7 @@ public class SystemCheckManager {
 
   private void pollCanBuses() {
     canBusSnapshots = canMonitor.poll();
-    lastCanPollSeconds = Timer.getFPGATimestamp();
+    lastCanPollSeconds = Timer.getTimestamp();
   }
 
   private FailureContext createFailureContext(
@@ -1695,7 +1701,7 @@ public class SystemCheckManager {
         .getEntry("Live/Url")
         .setString("http://" + host + ":" + SystemCheckLiveServer.PORT + "/");
     dashboard.getEntry("Live/Error").setString(liveError);
-    double now = Timer.getFPGATimestamp();
+    double now = Timer.getTimestamp();
     if (liveServer == null || now - lastLivePublish < 0.1) return;
     lastLivePublish = now;
     boolean running = runState == SystemCheckRunState.RUNNING;

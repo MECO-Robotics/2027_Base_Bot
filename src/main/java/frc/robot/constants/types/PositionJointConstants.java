@@ -1,6 +1,7 @@
 package frc.robot.constants.types;
 
-import edu.wpi.first.math.geometry.Rotation2d;
+import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.math.geometry.Rotation2d;
 
 /** Shared constants and configuration records for the position-joint subsystem. */
 public class PositionJointConstants {
@@ -85,7 +86,9 @@ public class PositionJointConstants {
       MechanismType mechanismType,
       double outputRadiusMeters,
       Rotation2d encoderOffset,
-      String canBus) {
+      CANPort port,
+      String canBus,
+      boolean isCanivore) {
     public GravityType gravityType() {
       return mechanismType == MechanismType.LINEAR ? GravityType.CONSTANT : GravityType.COSINE;
     }
@@ -108,5 +111,7 @@ public class PositionJointConstants {
           MechanismType.ROTATIONAL,
           0.0,
           Rotation2d.fromRotations(0.5),
-          "");
+          CANPort.CAN_S0,
+          "",
+          false);
 }

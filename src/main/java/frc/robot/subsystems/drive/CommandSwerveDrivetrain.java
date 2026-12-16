@@ -1,38 +1,32 @@
 package frc.robot.subsystems.drive;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 import static frc.robot.util.PhoenixUtil.tryUntilOk;
 
-import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.configs.Slot0Configs;
-import com.ctre.phoenix6.sim.CANcoderSimState;
-import com.ctre.phoenix6.sim.ChassisReference;
-import com.ctre.phoenix6.sim.Pigeon2SimState;
-import com.ctre.phoenix6.sim.TalonFXSimState;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.Subsystem;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.system.Timer;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.robot.constants.drive.DrivetrainConstants;
 import frc.robot.constants.drive.DrivetrainConstants.TunerSwerveDrivetrain;
 import frc.robot.systemcheck.DeviceHealth;
@@ -46,12 +40,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
-import org.ironmaple.simulation.SimulatedArena;
-import org.ironmaple.simulation.drivesims.AbstractDriveTrainSimulation;
-import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
-import org.ironmaple.simulation.drivesims.SwerveModuleSimulation;
-import org.ironmaple.simulation.drivesims.configs.SwerveModuleSimulationConfig;
-import org.ironmaple.simulation.motorsims.SimulatedMotorController;
 import org.littletonrobotics.junction.Logger;
 
 /**
@@ -63,7 +51,7 @@ import org.littletonrobotics.junction.Logger;
  */
 public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Subsystem {
   /* Blue alliance sees forward as 0 degrees (toward red alliance wall) */
-  private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.kZero;
+  private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.ZERO;
   /* Red alliance sees forward as 180 degrees (toward blue alliance wall) */
   private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
   /* Keep track if we've ever applied the operator perspective before or not */
@@ -71,8 +59,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private boolean m_shouldFlipAutoPath = false;
 
   /** Swerve request to apply during robot-centric path following */
-  private final SwerveRequest.ApplyRobotSpeeds m_pathApplyRobotSpeeds =
-      new SwerveRequest.ApplyRobotSpeeds();
+  private final SwerveRequest.ApplyRobotVelocity m_pathApplyRobotSpeeds =
+      new SwerveRequest.ApplyRobotVelocity();
 
   private final SwerveRequest.Idle m_idleRequest = new SwerveRequest.Idle();
   private final SwerveRequest.PointWheelsAt m_pointWheelsRequest =
@@ -94,9 +82,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private final Telemetry telemetry =
       new Telemetry(DrivetrainConstants.kSpeedAt12Volts.in(MetersPerSecond));
   private final SwerveModuleConstants<?, ?, ?>[] m_moduleConstants;
-  private final SwerveDriveSimulation m_mapleDriveSimulation;
-  private final SimulatedMotorController.GenericMotorController[] m_mapleDriveControllers;
-  private final SimulatedMotorController.GenericMotorController[] m_mapleSteerControllers;
+  // private final SwerveDriveSimulation m_mapleDriveSimulation;
+  // private final SimulatedMotorController.GenericMotorController[] m_mapleDriveControllers;
+  // private final SimulatedMotorController.GenericMotorController[] m_mapleSteerControllers;
   private boolean m_systemCheckSimOverride;
   private double m_systemCheckSimDriveTarget;
   private Rotation2d[] m_systemCheckSimAngleTargets = new Rotation2d[0];
@@ -215,10 +203,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       SwerveDrivetrainConstants drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
     super(drivetrainConstants, modules);
     m_moduleConstants = modules.clone();
-    m_mapleDriveSimulation = createMapleDriveSimulation();
-    m_mapleDriveControllers = createMapleDriveControllers(m_mapleDriveSimulation);
-    m_mapleSteerControllers = createMapleSteerControllers(m_mapleDriveSimulation);
-    seedDefaultSimulationPose();
+    // seedDefaultSimulationPose();
     configureAutoBuilder();
   }
 
@@ -239,10 +224,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       SwerveModuleConstants<?, ?, ?>... modules) {
     super(drivetrainConstants, odometryUpdateFrequency, modules);
     m_moduleConstants = modules.clone();
-    m_mapleDriveSimulation = createMapleDriveSimulation();
-    m_mapleDriveControllers = createMapleDriveControllers(m_mapleDriveSimulation);
-    m_mapleSteerControllers = createMapleSteerControllers(m_mapleDriveSimulation);
-    seedDefaultSimulationPose();
+    // seedDefaultSimulationPose();
     configureAutoBuilder();
   }
 
@@ -274,10 +256,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         visionStandardDeviation,
         modules);
     m_moduleConstants = modules.clone();
-    m_mapleDriveSimulation = createMapleDriveSimulation();
-    m_mapleDriveControllers = createMapleDriveControllers(m_mapleDriveSimulation);
-    m_mapleSteerControllers = createMapleSteerControllers(m_mapleDriveSimulation);
-    seedDefaultSimulationPose();
+    // seedDefaultSimulationPose();
     configureAutoBuilder();
   }
 
@@ -292,11 +271,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       AutoBuilder.configure(
           () -> getState().Pose, // Supplier of current robot pose
           this::resetPose, // Consumer for seeding pose against auto
-          () -> getState().Speeds, // Supplier of current robot speeds
-          // Consumer of ChassisSpeeds and feedforwards to drive the robot
+          () -> getState().Velocity, // Supplier of current robot speeds
+          // Consumer of ChassisVelocities and feedforwards to drive the robot
           (speeds, feedforwards) -> {
             telemetry.logAutoCommandedSpeeds(speeds);
-            setControl(m_pathApplyRobotSpeeds.withSpeeds(ChassisSpeeds.discretize(speeds, 0.020)));
+            setControl(m_pathApplyRobotSpeeds.withVelocity(speeds.discretize(0.020)));
           },
           new AdvancedPPHolonomicDriveController(
               translationPid,
@@ -315,7 +294,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
           this // Subsystem for requirements
           );
     } catch (Exception ex) {
-      DriverStation.reportError(
+      DriverStationErrors.reportError(
           "Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
     }
   }
@@ -346,7 +325,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   public void systemCheckXLock() {
     Rotation2d[] angles = new Rotation2d[getModuleLocations().length];
     for (int i = 0; i < angles.length; i++) {
-      angles[i] = getModuleLocations()[i].getAngle();
+      angles[i] = getModuleLocations()[i].getAngle().orElse(Rotation2d.ZERO);
     }
     setSystemCheckSimTargets(0.0, angles);
     setControl(m_brakeRequest);
@@ -354,7 +333,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
   /** Drives robot-forward at a limited speed for an on-blocks diagnostic. */
   public void systemCheckDrive(double metersPerSecond) {
-    setSystemCheckSimTargets(metersPerSecond, createUniformModuleAngles(Rotation2d.kZero));
+    setSystemCheckSimTargets(metersPerSecond, createUniformModuleAngles(Rotation2d.ZERO));
     setControl(
         m_systemCheckDriveRequest
             .withVelocityX(metersPerSecond)
@@ -369,9 +348,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   }
 
   private void setSystemCheckSimTargets(double driveMetersPerSecond, Rotation2d[] angleTargets) {
-    if (m_mapleDriveSimulation == null) {
-      return;
-    }
+    // if (m_mapleDriveSimulation == null) {
+    //   return;
+    // }
     m_systemCheckSimOverride = true;
     m_systemCheckSimDriveTarget = driveMetersPerSecond;
     m_systemCheckSimAngleTargets = angleTargets.clone();
@@ -383,37 +362,37 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
    * <p>MapleSim is the drivetrain plant in simulation, so its state is authoritative there. On the
    * robot, the normal Phoenix odometry state remains authoritative.
    */
-  public SwerveModuleState[] getSystemCheckModuleStates() {
-    if (m_mapleDriveSimulation != null) {
-      SwerveModuleSimulation[] modules = m_mapleDriveSimulation.getModules();
-      SwerveModuleState[] states = new SwerveModuleState[modules.length];
-      for (int i = 0; i < modules.length; i++) {
-        SwerveModuleState state = modules[i].getCurrentState();
-        states[i] = new SwerveModuleState(state.speedMetersPerSecond, state.angle);
-      }
-      return states;
-    }
-    return copyModuleStates(getState().ModuleStates);
+  public SwerveModuleVelocity[] getSystemCheckModuleStates() {
+    // if (m_mapleDriveSimulation != null) {
+    //   SwerveModuleSimulation[] modules = m_mapleDriveSimulation.getModules();
+    //   SwerveModuleState[] states = new SwerveModuleState[modules.length];
+    //   for (int i = 0; i < modules.length; i++) {
+    //     SwerveModuleState state = modules[i].getCurrentState();
+    //     states[i] = new SwerveModuleState(state.velocity, state.angle);
+    //   }
+    //   return states;
+    // }
+    return copyModuleStates(getState().ModuleVelocities);
   }
 
   /** Returns a defensive copy of Phoenix's optimized module targets. */
-  public SwerveModuleState[] getSystemCheckModuleTargets() {
+  public SwerveModuleVelocity[] getSystemCheckModuleTargets() {
     if (m_systemCheckSimOverride
         && m_systemCheckSimAngleTargets.length == m_moduleConstants.length) {
-      SwerveModuleState[] targets = new SwerveModuleState[m_systemCheckSimAngleTargets.length];
+      SwerveModuleVelocity[] targets = new SwerveModuleVelocity[m_systemCheckSimAngleTargets.length];
       for (int i = 0; i < targets.length; i++) {
         targets[i] =
-            new SwerveModuleState(m_systemCheckSimDriveTarget, m_systemCheckSimAngleTargets[i]);
+            new SwerveModuleVelocity(m_systemCheckSimDriveTarget, m_systemCheckSimAngleTargets[i]);
       }
       return targets;
     }
     return copyModuleStates(getState().ModuleTargets);
   }
 
-  private static SwerveModuleState[] copyModuleStates(SwerveModuleState[] source) {
-    SwerveModuleState[] copy = new SwerveModuleState[source.length];
+  private static SwerveModuleVelocity[] copyModuleStates(SwerveModuleVelocity[] source) {
+    SwerveModuleVelocity[] copy = new SwerveModuleVelocity[source.length];
     for (int i = 0; i < source.length; i++) {
-      copy[i] = new SwerveModuleState(source[i].speedMetersPerSecond, source[i].angle);
+      copy[i] = new SwerveModuleVelocity(source[i].velocity, source[i].angle);
     }
     return copy;
   }
@@ -509,7 +488,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     return switch (routine) {
       case TRANSLATION -> this::averageDriveMotorVelocity;
       case STEER -> this::averageSteerMotorVelocity;
-      case ROTATION -> () -> getPhysicsSpeeds().omegaRadiansPerSecond;
+      case ROTATION -> () -> getPhysicsSpeeds().omega;
     };
   }
 
@@ -549,15 +528,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   public void periodic() {
     updateTunableGains();
 
-    if (m_mapleDriveSimulation != null) {
-      syncPhoenixSimStateFromMaple();
-      applyPhoenixOutputsToMaple();
-      SimulatedArena.getInstance().simulationPeriodic();
-      syncPhoenixSimStateFromMaple();
-    }
+    // if (m_mapleDriveSimulation != null) {
+    //   syncPhoenixSimStateFromMaple();
+    //   applyPhoenixOutputsToMaple();
+    //   SimulatedArena.getInstance().simulationPeriodic();
+    //   syncPhoenixSimStateFromMaple();
+    // }
 
     var state = getState();
-    double nowSeconds = Timer.getFPGATimestamp();
+    double nowSeconds = Timer.getTimestamp();
     if (nowSeconds - m_lastHealthPollSeconds >= SystemCheckConstants.HEALTH_POLL_PERIOD_SECONDS) {
       updateHealthSnapshots(state);
       m_lastHealthPollSeconds = nowSeconds;
@@ -571,7 +550,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * is disabled. This ensures driving behavior doesn't change until an explicit
      * disable event occurs during testing.
      */
-    if (!m_hasAppliedOperatorPerspective || DriverStation.isDisabled()) {
+    if (!m_hasAppliedOperatorPerspective || RobotState.isDisabled()) {
       updateAllianceState();
     }
     telemetry.telemeterize(state, getPhysicsPose(), getPhysicsSpeeds(), getRawGyroHeading());
@@ -580,13 +559,13 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private void updateHealthSnapshots(SwerveDriveState state) {
     List<DeviceHealth> snapshots = new ArrayList<>();
     if (RobotBase.isSimulation()) {
-      for (int i = 0; i < state.ModuleStates.length; i++) {
+      for (int i = 0; i < state.ModuleVelocities.length; i++) {
         var module = m_moduleConstants[i];
         snapshots.add(
             new DeviceHealth(
                 "SwerveModule" + i,
                 new boolean[] {true, true},
-                new double[] {Math.abs(state.ModuleStates[i].speedMetersPerSecond), 0.0},
+                new double[] {Math.abs(state.ModuleVelocities[i].velocity), 0.0},
                 new double[] {0.0, 0.0},
                 new double[] {
                   SystemCheckConstants.SWERVE_DRIVE_CURRENT_LIMIT_AMPS,
@@ -624,7 +603,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       var driveFaults = module.getDriveMotor().getFaultField().refresh();
       var steerFaults = module.getSteerMotor().getFaultField().refresh();
       double driveSpeed =
-          i < state.ModuleStates.length ? state.ModuleStates[i].speedMetersPerSecond : Double.NaN;
+          i < state.ModuleVelocities.length ? state.ModuleVelocities[i].velocity : Double.NaN;
       snapshots.add(
           new DeviceHealth(
               "SwerveModule" + i,
@@ -704,31 +683,31 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
   }
 
-  /** Returns the MapleSim drivetrain instance when running in simulation. */
-  public AbstractDriveTrainSimulation getSimulation() {
-    return m_mapleDriveSimulation;
-  }
+  // /** Returns the MapleSim drivetrain instance when running in simulation. */
+  // public AbstractDriveTrainSimulation getSimulation() {
+  //   return m_mapleDriveSimulation;
+  // }
 
   /** Returns the simulated pose when available, otherwise the estimated pose. */
   public Pose2d getPhysicsPose() {
-    return m_mapleDriveSimulation != null
-        ? m_mapleDriveSimulation.getSimulatedDriveTrainPose()
-        : getState().Pose;
+    // return m_mapleDriveSimulation != null
+    //     ? m_mapleDriveSimulation.getSimulatedDriveTrainPose()
+    //     : 
+
+    return getState().Pose;
   }
 
-  /** Returns the simulated chassis speeds when available, otherwise estimator speeds. */
-  public ChassisSpeeds getPhysicsSpeeds() {
-    return m_mapleDriveSimulation != null
-        ? m_mapleDriveSimulation.getDriveTrainSimulatedChassisSpeedsRobotRelative()
-        : getState().Speeds;
+  // /** Returns the simulated chassis speeds when available, otherwise estimator speeds. */
+  public ChassisVelocities getPhysicsSpeeds() {
+    return getState().Velocity;
   }
 
   /** Returns the raw gyro heading used by odometry before estimator corrections. */
   public Rotation2d getRawGyroHeading() {
     var state = getState();
-    if (m_mapleDriveSimulation == null) {
-      return state.RawHeading;
-    }
+    // if (m_mapleDriveSimulation == null) {
+    //   return state.RawHeading;
+    // }
 
     return Rotation2d.fromDegrees(getPigeon2().getYaw().refresh().getValueAsDouble());
   }
@@ -740,27 +719,27 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   }
 
   private void updateAllianceState() {
-    DriverStation.getAlliance()
+    MatchState.getAlliance()
         .ifPresent(
             allianceColor -> {
-              m_shouldFlipAutoPath = allianceColor == Alliance.Red;
-              setOperatorPerspectiveForward(
-                  allianceColor == Alliance.Red
+              m_shouldFlipAutoPath = allianceColor == Alliance.RED;
+              setOperatorForwardDirection(
+                  allianceColor == Alliance.RED
                       ? kRedAlliancePerspectiveRotation
                       : kBlueAlliancePerspectiveRotation);
               m_hasAppliedOperatorPerspective = true;
             });
   }
 
-  /** Teleports only the simulation state without modifying estimator pose directly. */
-  public void resetSimulationPoseOnly(Pose2d pose) {
-    if (m_mapleDriveSimulation == null) {
-      return;
-    }
+  // /** Teleports only the simulation state without modifying estimator pose directly. */
+  // public void resetSimulationPoseOnly(Pose2d pose) {
+  //   if (m_mapleDriveSimulation == null) {
+  //     return;
+  //   }
 
-    teleportMapleSimulation(pose);
-    syncPhoenixSimStateFromMaple();
-  }
+  //   teleportMapleSimulation(pose);
+  //   syncPhoenixSimStateFromMaple();
+  // }
 
   /**
    * Adds a vision measurement to the Kalman Filter. This will correct the odometry pose estimate
@@ -771,7 +750,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
    */
   @Override
   public void addVisionMeasurement(Pose2d visionRobotPoseMeters, double timestampSeconds) {
-    super.addVisionMeasurement(visionRobotPoseMeters, Utils.fpgaToCurrentTime(timestampSeconds));
+    super.addVisionMeasurement(visionRobotPoseMeters, timestampSeconds);
   }
 
   /**
@@ -793,7 +772,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       double timestampSeconds,
       Matrix<N3, N1> visionMeasurementStdDevs) {
     super.addVisionMeasurement(
-        visionRobotPoseMeters, Utils.fpgaToCurrentTime(timestampSeconds), visionMeasurementStdDevs);
+        visionRobotPoseMeters, timestampSeconds, visionMeasurementStdDevs);
   }
 
   /**
@@ -804,242 +783,242 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
    */
   @Override
   public Optional<Pose2d> samplePoseAt(double timestampSeconds) {
-    return super.samplePoseAt(Utils.fpgaToCurrentTime(timestampSeconds));
+    return super.samplePoseAt(timestampSeconds);
   }
 
   @Override
   public void resetPose(Pose2d pose) {
-    if (m_mapleDriveSimulation == null) {
-      super.resetPose(pose);
-      return;
-    }
+    // if (m_mapleDriveSimulation == null) {
+    //   super.resetPose(pose);
+    //   return;
+    // }
 
-    teleportMapleSimulation(pose);
-    syncPhoenixSimStateFromMaple();
+    // teleportMapleSimulation(pose);
+    // syncPhoenixSimStateFromMaple();
     super.resetPose(pose);
-    syncPhoenixSimStateFromMaple();
+    // syncPhoenixSimStateFromMaple();
   }
 
   @Override
-  public void resetTranslation(edu.wpi.first.math.geometry.Translation2d translation) {
-    if (m_mapleDriveSimulation == null) {
-      super.resetTranslation(translation);
-      return;
-    }
+  public void resetTranslation(org.wpilib.math.geometry.Translation2d translation) {
+    // if (m_mapleDriveSimulation == null) {
+    //   super.resetTranslation(translation);
+    //   return;
+    // }
 
-    Pose2d currentPose = m_mapleDriveSimulation.getSimulatedDriveTrainPose();
-    teleportMapleSimulation(new Pose2d(translation, currentPose.getRotation()));
-    syncPhoenixSimStateFromMaple();
+    // Pose2d currentPose = m_mapleDriveSimulation.getSimulatedDriveTrainPose();
+    // teleportMapleSimulation(new Pose2d(translation, currentPose.getRotation()));
+    // syncPhoenixSimStateFromMaple();
     super.resetTranslation(translation);
-    syncPhoenixSimStateFromMaple();
+    // syncPhoenixSimStateFromMaple();
   }
 
   @Override
   public void resetRotation(Rotation2d rotation) {
-    if (m_mapleDriveSimulation == null) {
-      super.resetRotation(rotation);
-      return;
-    }
+    // if (m_mapleDriveSimulation == null) {
+    //   super.resetRotation(rotation);
+    //   return;
+    // }
 
-    Pose2d currentPose = m_mapleDriveSimulation.getSimulatedDriveTrainPose();
-    teleportMapleSimulation(new Pose2d(currentPose.getTranslation(), rotation));
-    syncPhoenixSimStateFromMaple();
+    // Pose2d currentPose = m_mapleDriveSimulation.getSimulatedDriveTrainPose();
+    // teleportMapleSimulation(new Pose2d(currentPose.getTranslation(), rotation));
+    // syncPhoenixSimStateFromMaple();
     super.resetRotation(rotation);
-    syncPhoenixSimStateFromMaple();
+    // syncPhoenixSimStateFromMaple();
   }
 
-  private SwerveDriveSimulation createMapleDriveSimulation() {
-    if (!Utils.isSimulation()) {
-      return null;
-    }
+  // private SwerveDriveSimulation createMapleDriveSimulation() {
+  //   if (!Utils.isSimulation()) {
+  //     return null;
+  //   }
 
-    SwerveDriveSimulation simulation =
-        new SwerveDriveSimulation(DrivetrainConstants.SIMULATION_CONFIG, getState().Pose);
-    SimulatedArena.getInstance().addDriveTrainSimulation(simulation);
-    SimulatedArena.getInstance().addCustomSimulation(subTickNum -> updatePhoenixSimSignals());
-    configurePhoenixSimDevices();
-    return simulation;
-  }
+  //   SwerveDriveSimulation simulation =
+  //       new SwerveDriveSimulation(DrivetrainConstants.SIMULATION_CONFIG, getState().Pose);
+  //   SimulatedArena.getInstance().addDriveTrainSimulation(simulation);
+  //   SimulatedArena.getInstance().addCustomSimulation(subTickNum -> updatePhoenixSimSignals());
+  //   configurePhoenixSimDevices();
+  //   return simulation;
+  // }
 
-  private void seedDefaultSimulationPose() {
-    if (m_mapleDriveSimulation != null) {
-      resetPose(getDefaultSimulationPose());
-    }
-  }
+  // private void seedDefaultSimulationPose() {
+  //   if (m_mapleDriveSimulation != null) {
+  //     resetPose(getDefaultSimulationPose());
+  //   }
+  // }
 
-  private void teleportMapleSimulation(Pose2d pose) {
-    m_mapleDriveSimulation.setSimulationWorldPose(pose);
-    m_mapleDriveSimulation.setRobotSpeeds(new ChassisSpeeds());
-    m_mapleDriveSimulation.getGyroSimulation().setRotation(pose.getRotation());
-    Timer.delay(DrivetrainConstants.kSimResetSettleSeconds);
-  }
+  // private void teleportMapleSimulation(Pose2d pose) {
+  //   m_mapleDriveSimulation.setSimulationWorldPose(pose);
+  //   m_mapleDriveSimulation.setRobotSpeeds(new ChassisVelocities());
+  //   m_mapleDriveSimulation.getGyroSimulation().setRotation(pose.getRotation());
+  //   Timer.delay(DrivetrainConstants.kSimResetSettleSeconds);
+  // }
 
-  private Pose2d getDefaultSimulationPose() {
-    // Exact field center intersects the center fuel stack in Rebuilt, which causes
-    // immediate collision jitter at sim startup.
-    return new Pose2d(
-        DrivetrainConstants.kSimFieldLengthMeters / 2.0,
-        DrivetrainConstants.kSimFieldWidthMeters / 2.0,
-        Rotation2d.kZero);
-  }
+  // private Pose2d getDefaultSimulationPose() {
+  //   // Exact field center intersects the center fuel stack in Rebuilt, which causes
+  //   // immediate collision jitter at sim startup.
+  //   return new Pose2d(
+  //       DrivetrainConstants.kSimFieldLengthMeters / 2.0,
+  //       DrivetrainConstants.kSimFieldWidthMeters / 2.0,
+  //       Rotation2d.kZero);
+  // }
 
-  private SwerveModuleSimulationConfig createSwerveModuleSimulationFactory() {
-    SwerveModuleConstants<?, ?, ?> module = m_moduleConstants[0];
-    DCMotor driveMotorModel = DCMotor.getKrakenX60Foc(1);
-    return new SwerveModuleSimulationConfig(
-        driveMotorModel,
-        DCMotor.getKrakenX60Foc(1),
-        module.DriveMotorGearRatio,
-        module.SteerMotorGearRatio,
-        Volts.of(module.DriveFrictionVoltage),
-        Volts.of(module.SteerFrictionVoltage),
-        Meters.of(module.WheelRadius),
-        KilogramSquareMeters.of(module.SteerInertia),
-        DrivetrainConstants.kSimWheelCoefficientOfFriction);
-  }
+  // private SwerveModuleSimulationConfig createSwerveModuleSimulationFactory() {
+  //   SwerveModuleConstants<?, ?, ?> module = m_moduleConstants[0];
+  //   DCMotor driveMotorModel = DCMotor.getKrakenX60Foc(1);
+  //   return new SwerveModuleSimulationConfig(
+  //       driveMotorModel,
+  //       DCMotor.getKrakenX60Foc(1),
+  //       module.DriveMotorGearRatio,
+  //       module.SteerMotorGearRatio,
+  //       Volts.of(module.DriveFrictionVoltage),
+  //       Volts.of(module.SteerFrictionVoltage),
+  //       Meters.of(module.WheelRadius),
+  //       KilogramSquareMeters.of(module.SteerInertia),
+  //       DrivetrainConstants.kSimWheelCoefficientOfFriction);
+  // }
 
-  private SimulatedMotorController.GenericMotorController[] createMapleDriveControllers(
-      SwerveDriveSimulation simulation) {
-    if (simulation == null) {
-      return null;
-    }
+  // private SimulatedMotorController.GenericMotorController[] createMapleDriveControllers(
+  //     SwerveDriveSimulation simulation) {
+  //   if (simulation == null) {
+  //     return null;
+  //   }
 
-    SwerveModuleSimulation[] mapleModules = simulation.getModules();
-    SimulatedMotorController.GenericMotorController[] controllers =
-        new SimulatedMotorController.GenericMotorController[mapleModules.length];
-    for (int i = 0; i < mapleModules.length; i++) {
-      controllers[i] = mapleModules[i].useGenericMotorControllerForDrive();
-    }
-    return controllers;
-  }
+  //   SwerveModuleSimulation[] mapleModules = simulation.getModules();
+  //   SimulatedMotorController.GenericMotorController[] controllers =
+  //       new SimulatedMotorController.GenericMotorController[mapleModules.length];
+  //   for (int i = 0; i < mapleModules.length; i++) {
+  //     controllers[i] = mapleModules[i].useGenericMotorControllerForDrive();
+  //   }
+  //   return controllers;
+  // }
 
-  private SimulatedMotorController.GenericMotorController[] createMapleSteerControllers(
-      SwerveDriveSimulation simulation) {
-    if (simulation == null) {
-      return null;
-    }
+  // private SimulatedMotorController.GenericMotorController[] createMapleSteerControllers(
+  //     SwerveDriveSimulation simulation) {
+  //   if (simulation == null) {
+  //     return null;
+  //   }
 
-    SwerveModuleSimulation[] mapleModules = simulation.getModules();
-    SimulatedMotorController.GenericMotorController[] controllers =
-        new SimulatedMotorController.GenericMotorController[mapleModules.length];
-    for (int i = 0; i < mapleModules.length; i++) {
-      controllers[i] = mapleModules[i].useGenericControllerForSteer();
-    }
-    return controllers;
-  }
+  //   SwerveModuleSimulation[] mapleModules = simulation.getModules();
+  //   SimulatedMotorController.GenericMotorController[] controllers =
+  //       new SimulatedMotorController.GenericMotorController[mapleModules.length];
+  //   for (int i = 0; i < mapleModules.length; i++) {
+  //     controllers[i] = mapleModules[i].useGenericControllerForSteer();
+  //   }
+  //   return controllers;
+  // }
 
-  private void configurePhoenixSimDevices() {
-    for (int i = 0; i < m_moduleConstants.length; i++) {
-      SwerveModuleConstants<?, ?, ?> module = m_moduleConstants[i];
-      TalonFXSimState driveSimState = getModule(i).getDriveMotor().getSimState();
-      TalonFXSimState steerSimState = getModule(i).getSteerMotor().getSimState();
-      CANcoderSimState encoderSimState = getModule(i).getEncoder().getSimState();
+  // private void configurePhoenixSimDevices() {
+  //   for (int i = 0; i < m_moduleConstants.length; i++) {
+  //     SwerveModuleConstants<?, ?, ?> module = m_moduleConstants[i];
+  //     TalonFXSimState driveSimState = getModule(i).getDriveMotor().getSimState();
+  //     TalonFXSimState steerSimState = getModule(i).getSteerMotor().getSimState();
+  //     CANcoderSimState encoderSimState = getModule(i).getEncoder().getSimState();
 
-      driveSimState.Orientation =
-          module.DriveMotorInverted
-              ? ChassisReference.Clockwise_Positive
-              : ChassisReference.CounterClockwise_Positive;
-      steerSimState.Orientation =
-          module.SteerMotorInverted
-              ? ChassisReference.Clockwise_Positive
-              : ChassisReference.CounterClockwise_Positive;
-      encoderSimState.Orientation =
-          module.EncoderInverted
-              ? ChassisReference.Clockwise_Positive
-              : ChassisReference.CounterClockwise_Positive;
-      encoderSimState.SensorOffset = module.EncoderOffset;
-    }
-    syncPhoenixSimStateFromMaple();
-  }
+  //     driveSimState.Orientation =
+  //         module.DriveMotorInverted
+  //             ? ChassisReference.Clockwise_Positive
+  //             : ChassisReference.CounterClockwise_Positive;
+  //     steerSimState.Orientation =
+  //         module.SteerMotorInverted
+  //             ? ChassisReference.Clockwise_Positive
+  //             : ChassisReference.CounterClockwise_Positive;
+  //     encoderSimState.Orientation =
+  //         module.EncoderInverted
+  //             ? ChassisReference.Clockwise_Positive
+  //             : ChassisReference.CounterClockwise_Positive;
+  //     encoderSimState.SensorOffset = module.EncoderOffset;
+  //   }
+  //   syncPhoenixSimStateFromMaple();
+  // }
 
-  private void applyPhoenixOutputsToMaple() {
-    double supplyVoltage = RobotController.getBatteryVoltage();
-    SwerveModuleSimulation[] mapleModules = m_mapleDriveSimulation.getModules();
-    for (int i = 0; i < m_moduleConstants.length; i++) {
-      TalonFXSimState driveSimState = getModule(i).getDriveMotor().getSimState();
-      TalonFXSimState steerSimState = getModule(i).getSteerMotor().getSimState();
-      CANcoderSimState encoderSimState = getModule(i).getEncoder().getSimState();
+  // private void applyPhoenixOutputsToMaple() {
+  //   double supplyVoltage = RobotController.getBatteryVoltage();
+  //   SwerveModuleSimulation[] mapleModules = m_mapleDriveSimulation.getModules();
+  //   for (int i = 0; i < m_moduleConstants.length; i++) {
+  //     TalonFXSimState driveSimState = getModule(i).getDriveMotor().getSimState();
+  //     TalonFXSimState steerSimState = getModule(i).getSteerMotor().getSimState();
+  //     CANcoderSimState encoderSimState = getModule(i).getEncoder().getSimState();
 
-      driveSimState.setSupplyVoltage(supplyVoltage);
-      steerSimState.setSupplyVoltage(supplyVoltage);
-      encoderSimState.setSupplyVoltage(supplyVoltage);
+  //     driveSimState.setSupplyVoltage(supplyVoltage);
+  //     steerSimState.setSupplyVoltage(supplyVoltage);
+  //     encoderSimState.setSupplyVoltage(supplyVoltage);
 
-      if (m_systemCheckSimOverride
-          && m_systemCheckSimAngleTargets.length == m_moduleConstants.length) {
-        applySystemCheckSimOutputs(i, mapleModules[i], supplyVoltage);
-      } else {
-        m_mapleDriveControllers[i].requestVoltage(Volts.of(driveSimState.getMotorVoltage()));
-        m_mapleSteerControllers[i].requestVoltage(Volts.of(steerSimState.getMotorVoltage()));
-      }
-    }
+  //     if (m_systemCheckSimOverride
+  //         && m_systemCheckSimAngleTargets.length == m_moduleConstants.length) {
+  //       applySystemCheckSimOutputs(i, mapleModules[i], supplyVoltage);
+  //     } else {
+  //       m_mapleDriveControllers[i].requestVoltage(Volts.of(driveSimState.getMotorVoltage()));
+  //       m_mapleSteerControllers[i].requestVoltage(Volts.of(steerSimState.getMotorVoltage()));
+  //     }
+  //   }
 
-    getPigeon2().getSimState().setSupplyVoltage(supplyVoltage);
-  }
+  //   getPigeon2().getSimState().setSupplyVoltage(supplyVoltage);
+  // }
 
-  private void applySystemCheckSimOutputs(
-      int moduleIndex, SwerveModuleSimulation module, double supplyVoltage) {
-    SwerveModuleState current = module.getCurrentState();
-    double angleErrorRadians =
-        MathUtil.angleModulus(
-            m_systemCheckSimAngleTargets[moduleIndex].minus(current.angle).getRadians());
-    double steerVelocityRadiansPerSecond =
-        module.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
-    double steerVolts =
-        MathUtil.clamp(
-            6.0 * angleErrorRadians - 0.15 * steerVelocityRadiansPerSecond,
-            -supplyVoltage,
-            supplyVoltage);
+  // private void applySystemCheckSimOutputs(
+  //     int moduleIndex, SwerveModuleSimulation module, double supplyVoltage) {
+  //   SwerveModuleState current = module.getCurrentState();
+  //   double angleErrorRadians =
+  //       MathUtil.angleModulus(
+  //           m_systemCheckSimAngleTargets[moduleIndex].minus(current.angle).getRadians());
+  //   double steerVelocityRadiansPerSecond =
+  //       module.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
+  //   double steerVolts =
+  //       Math.clamp(
+  //           6.0 * angleErrorRadians - 0.15 * steerVelocityRadiansPerSecond,
+  //           -supplyVoltage,
+  //           supplyVoltage);
 
-    double driveFeedforwardVolts =
-        12.0
-            * m_systemCheckSimDriveTarget
-            / DrivetrainConstants.kSpeedAt12Volts.in(MetersPerSecond);
-    double driveVolts =
-        MathUtil.clamp(
-            driveFeedforwardVolts
-                + 2.0 * (m_systemCheckSimDriveTarget - current.speedMetersPerSecond),
-            -supplyVoltage,
-            supplyVoltage);
-    m_mapleDriveControllers[moduleIndex].requestVoltage(Volts.of(driveVolts));
-    m_mapleSteerControllers[moduleIndex].requestVoltage(Volts.of(steerVolts));
-  }
+  //   double driveFeedforwardVolts =
+  //       12.0
+  //           * m_systemCheckSimDriveTarget
+  //           / DrivetrainConstants.kSpeedAt12Volts.in(MetersPerSecond);
+  //   double driveVolts =
+  //       Math.clamp(
+  //           driveFeedforwardVolts
+  //               + 2.0 * (m_systemCheckSimDriveTarget - current.velocity),
+  //           -supplyVoltage,
+  //           supplyVoltage);
+  //   m_mapleDriveControllers[moduleIndex].requestVoltage(Volts.of(driveVolts));
+  //   m_mapleSteerControllers[moduleIndex].requestVoltage(Volts.of(steerVolts));
+  // }
 
-  private void updatePhoenixSimSignals() {
-    syncPhoenixSimStateFromMaple();
-    applyPhoenixOutputsToMaple();
-  }
+  // private void updatePhoenixSimSignals() {
+  //   syncPhoenixSimStateFromMaple();
+  //   applyPhoenixOutputsToMaple();
+  // }
 
-  private void syncPhoenixSimStateFromMaple() {
-    if (m_mapleDriveSimulation == null) {
-      return;
-    }
+  // private void syncPhoenixSimStateFromMaple() {
+  //   if (m_mapleDriveSimulation == null) {
+  //     return;
+  //   }
 
-    SwerveModuleSimulation[] mapleModules = m_mapleDriveSimulation.getModules();
-    for (int i = 0; i < mapleModules.length; i++) {
-      SwerveModuleSimulation mapleModule = mapleModules[i];
-      TalonFXSimState driveSimState = getModule(i).getDriveMotor().getSimState();
-      TalonFXSimState steerSimState = getModule(i).getSteerMotor().getSimState();
-      CANcoderSimState encoderSimState = getModule(i).getEncoder().getSimState();
+  //   SwerveModuleSimulation[] mapleModules = m_mapleDriveSimulation.getModules();
+  //   for (int i = 0; i < mapleModules.length; i++) {
+  //     SwerveModuleSimulation mapleModule = mapleModules[i];
+  //     TalonFXSimState driveSimState = getModule(i).getDriveMotor().getSimState();
+  //     TalonFXSimState steerSimState = getModule(i).getSteerMotor().getSimState();
+  //     CANcoderSimState encoderSimState = getModule(i).getEncoder().getSimState();
 
-      driveSimState.setRawRotorPosition(mapleModule.getDriveEncoderUnGearedPosition());
-      driveSimState.setRotorVelocity(mapleModule.getDriveEncoderUnGearedSpeed());
-      steerSimState.setRawRotorPosition(
-          mapleModule.getSteerAbsoluteAngle().times(mapleModule.config.STEER_GEAR_RATIO));
-      steerSimState.setRotorVelocity(
-          mapleModule.getSteerAbsoluteEncoderSpeed().times(mapleModule.config.STEER_GEAR_RATIO));
-      encoderSimState.setRawPosition(mapleModule.getSteerAbsoluteAngle());
-      encoderSimState.setVelocity(mapleModule.getSteerAbsoluteEncoderSpeed());
-    }
+  //     driveSimState.setRawRotorPosition(mapleModule.getDriveEncoderUnGearedPosition());
+  //     driveSimState.setRotorVelocity(mapleModule.getDriveEncoderUnGearedSpeed());
+  //     steerSimState.setRawRotorPosition(
+  //         mapleModule.getSteerAbsoluteAngle().times(mapleModule.config.STEER_GEAR_RATIO));
+  //     steerSimState.setRotorVelocity(
+  //         mapleModule.getSteerAbsoluteEncoderSpeed().times(mapleModule.config.STEER_GEAR_RATIO));
+  //     encoderSimState.setRawPosition(mapleModule.getSteerAbsoluteAngle());
+  //     encoderSimState.setVelocity(mapleModule.getSteerAbsoluteEncoderSpeed());
+  //   }
 
-    Pigeon2SimState pigeonSimState = getPigeon2().getSimState();
-    Pose2d simulatedPose = m_mapleDriveSimulation.getSimulatedDriveTrainPose();
-    ChassisSpeeds simulatedSpeeds =
-        m_mapleDriveSimulation.getDriveTrainSimulatedChassisSpeedsRobotRelative();
-    pigeonSimState.setRawYaw(simulatedPose.getRotation().getDegrees());
-    pigeonSimState.setPitch(0.0);
-    pigeonSimState.setRoll(0.0);
-    pigeonSimState.setAngularVelocityZ(RadiansPerSecond.of(simulatedSpeeds.omegaRadiansPerSecond));
-  }
+  //   Pigeon2SimState pigeonSimState = getPigeon2().getSimState();
+  //   Pose2d simulatedPose = m_mapleDriveSimulation.getSimulatedDriveTrainPose();
+  //   ChassisVelocities simulatedSpeeds =
+  //       m_mapleDriveSimulation.getDriveTrainSimulatedChassisVelocitiesRobotRelative();
+  //   pigeonSimState.setRawYaw(simulatedPose.getRotation().getDegrees());
+  //   pigeonSimState.setPitch(0.0);
+  //   pigeonSimState.setRoll(0.0);
+  //   pigeonSimState.setAngularVelocityZ(RadiansPerSecond.of(simulatedSpeeds.omega));
+  // }
 
   private double trackLengthMeters() {
     double minX = Double.POSITIVE_INFINITY;

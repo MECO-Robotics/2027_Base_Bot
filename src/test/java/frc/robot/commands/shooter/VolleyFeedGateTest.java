@@ -1,8 +1,8 @@
 // package frc.robot.commands.shooter;
 
 // import static org.junit.jupiter.api.Assertions.*;
-// import edu.wpi.first.hal.HAL;
-// import edu.wpi.first.wpilibj.simulation.SimHooks;
+// import org.wpilib.hardware.hal.HAL;
+// import org.wpilib.simulation.SimHooks;
 // import org.junit.jupiter.api.Test;
 
 // class VolleyFeedGateTest {

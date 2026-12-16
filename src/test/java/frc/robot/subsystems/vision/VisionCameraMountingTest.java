@@ -3,10 +3,10 @@ package frc.robot.subsystems.vision;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.networktables.NetworkTableInstance;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.util.Units;
+import org.wpilib.networktables.NetworkTableInstance;
 import frc.robot.constants.vision.VisionConstants;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class VisionCameraMountingTest {
   @BeforeAll
   static void initializeHal() {
-    HAL.initialize(500, 0);
+    HAL.initialize();
   }
 
   @Test

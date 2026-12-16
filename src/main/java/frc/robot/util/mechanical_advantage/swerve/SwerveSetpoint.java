@@ -7,8 +7,8 @@
 
 package frc.robot.util.mechanical_advantage.swerve;
 
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 
 public record SwerveSetpoint(
-    ChassisSpeeds chassisSpeeds, SwerveModuleState[] moduleStates, double[] azimuthVelocityFF) {}
+    ChassisVelocities chassisSpeeds, SwerveModuleVelocity[] moduleStates, double[] azimuthVelocityFF) {}

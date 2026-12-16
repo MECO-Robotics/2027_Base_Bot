@@ -2,7 +2,7 @@ package frc.robot.subsystems.vision;
 
 import static frc.robot.constants.vision.VisionConstants.*;
 
-import edu.wpi.first.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose2d;
 import frc.robot.subsystems.vision.VisionIO.PoseObservation;
 import frc.robot.subsystems.vision.VisionIO.PoseObservationType;
 
