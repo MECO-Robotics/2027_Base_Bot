@@ -1,12 +1,12 @@
 package frc.robot.constants.vision;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.util.Units;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.driverstation.Alliance;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,8 +16,8 @@ import java.util.stream.Collectors;
 /** Camera geometry and filtering constants for the vision subsystem. */
 public class VisionConstants {
   // AprilTag layout
-  public static AprilTagFieldLayout aprilTagLayout =
-      AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+  public static Field aprilTagLayout =
+      Field.loadField(Fields.DEFAULT_FIELD);
 
   // Camera names, must match names configured on coprocessor
   public static String questName = "QuestNav";
@@ -82,7 +82,7 @@ public class VisionConstants {
   public static Set<Integer> getOdometryTagWhitelistForCurrentAlliance() {
     Set<Integer> redWhitelist =
         Arrays.stream(odometryTagWhitelistRed).boxed().collect(Collectors.toSet());
-    if (DriverStation.getAlliance().orElse(Alliance.Red) != Alliance.Blue) {
+    if (MatchState.getAlliance().orElse(Alliance.RED) != Alliance.BLUE) {
       return redWhitelist;
     }
     return redWhitelist.stream()
@@ -96,22 +96,22 @@ public class VisionConstants {
     double fieldWidth = aprilTagLayout.getFieldWidth();
 
     for (var tag : aprilTagLayout.getTags()) {
-      double mirrorX = fieldLength - tag.pose.getX();
-      double mirrorY = fieldWidth - tag.pose.getY();
+      double mirrorX = fieldLength - tag.getPose().getX();
+      double mirrorY = fieldWidth - tag.getPose().getY();
       double bestDistance = Double.POSITIVE_INFINITY;
-      int bestId = tag.ID;
+      int bestId = tag.getID();
 
       for (var candidate : aprilTagLayout.getTags()) {
-        double dx = candidate.pose.getX() - mirrorX;
-        double dy = candidate.pose.getY() - mirrorY;
+        double dx = candidate.getPose().getX() - mirrorX;
+        double dy = candidate.getPose().getY() - mirrorY;
         double distance = dx * dx + dy * dy;
         if (distance < bestDistance) {
           bestDistance = distance;
-          bestId = candidate.ID;
+          bestId = candidate.getID();
         }
       }
 
-      mirrored.put(tag.ID, bestId);
+      mirrored.put(tag.getID(), bestId);
     }
     return mirrored;
   }

@@ -1,8 +1,8 @@
 package frc.robot.util;
 
-import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
-import edu.wpi.first.units.Measure;
-import edu.wpi.first.units.Unit;
+import org.wpilib.math.interpolation.InterpolatingDoubleTreeMap;
+import org.wpilib.units.Measure;
+import org.wpilib.units.Unit;
 import java.util.NavigableSet;
 import java.util.TreeSet;
 

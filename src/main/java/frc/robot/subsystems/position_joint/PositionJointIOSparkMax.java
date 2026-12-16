@@ -7,7 +7,7 @@ import com.revrobotics.PersistMode;
 import com.revrobotics.REVLibError;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.FeedbackSensor;
-import com.revrobotics.spark.SparkBase.ControlType;
+import com.revrobotics.spark.SparkLowLevel.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.AbsoluteEncoderConfig;
@@ -20,8 +20,8 @@ import com.revrobotics.spark.config.SoftLimitConfig;
 import com.revrobotics.spark.config.SparkBaseConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 import frc.robot.constants.types.PositionJointConstants.EncoderType;
 import frc.robot.constants.types.PositionJointConstants.GravityType;
 import frc.robot.constants.types.PositionJointConstants.PositionJointGains;
@@ -114,15 +114,11 @@ public class PositionJointIOSparkMax implements PositionJointIO {
     motorAlerts = new Alert[numMotors];
 
     motors[0] =
-        new SparkMax(config.canIds()[0], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
+        new SparkMax(config.port(),config.canIds()[0], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
 
     if (isBrushless) {
       leaderConfig =
           new SparkMaxConfig()
-              .apply(
-                  new EncoderConfig()
-                      .positionConversionFactor(1.0 / config.gearRatio())
-                      .velocityConversionFactor(1.0 / (60.0 * config.gearRatio())))
               .inverted(config.reversed()[0])
               .smartCurrentLimit(config.currentLimit())
               .idleMode(IdleMode.kBrake);
@@ -133,8 +129,6 @@ public class PositionJointIOSparkMax implements PositionJointIO {
           new SparkMaxConfig()
               .apply(
                   new EncoderConfig()
-                      .positionConversionFactor(1.0 / config.gearRatio())
-                      .velocityConversionFactor(1.0 / (60.0 * config.gearRatio()))
                       .inverted(config.reversed()[0]))
               .idleMode(IdleMode.kBrake);
     }
@@ -144,7 +138,7 @@ public class PositionJointIOSparkMax implements PositionJointIO {
         externalEncoder = new IAbsoluteEncoder() {};
 
         encoderAlert =
-            new Alert(name, name + " does not use an external encoder ðŸ’€", AlertType.kInfo);
+            new Alert(name, name + " does not use an external encoder ðŸ’€", Level.LOW);
 
         configureMotor(0, leaderConfig, ResetMode.kResetSafeParameters);
         break;
@@ -163,7 +157,7 @@ public class PositionJointIOSparkMax implements PositionJointIO {
             new Alert(
                 name,
                 name + " CANCoder Disconnected! CAN ID: " + config.encoderID(),
-                AlertType.kError);
+                Level.HIGH);
 
         configureMotor(0, leaderConfig, ResetMode.kResetSafeParameters);
         encoderResetStatus =
@@ -181,7 +175,7 @@ public class PositionJointIOSparkMax implements PositionJointIO {
             new Alert(
                 name,
                 name + " DIO Encoder Disconnected! DIO ID: " + config.encoderID(),
-                AlertType.kWarning);
+                Level.MEDIUM);
 
         configureMotor(0, leaderConfig, ResetMode.kResetSafeParameters);
         encoderResetStatus =
@@ -195,12 +189,10 @@ public class PositionJointIOSparkMax implements PositionJointIO {
         externalEncoder = new IAbsoluteEncoder() {};
 
         encoderAlert =
-            new Alert(name, name + " Internal SPARK Encoder Disconnected", AlertType.kWarning);
+            new Alert(name, name + " Internal SPARK Encoder Disconnected", Level.MEDIUM);
 
         leaderConfig.apply(
             new AbsoluteEncoderConfig()
-                .positionConversionFactor(1.0)
-                .velocityConversionFactor(1.0)
                 .zeroOffset(config.encoderOffset().getRotations())
                 .averageDepth(2));
 
@@ -209,7 +201,7 @@ public class PositionJointIOSparkMax implements PositionJointIO {
             motors[0]
                 .getEncoder()
                 .setPosition(
-                    motors[0].getAbsoluteEncoder().getPosition()
+                    motors[0].getAbsoluteEncoder().getPosition().get()
                         + config.encoderOffset().getRotations())
                 .name();
         break;
@@ -217,7 +209,7 @@ public class PositionJointIOSparkMax implements PositionJointIO {
       default:
         externalEncoder = new IAbsoluteEncoder() {};
         encoderAlert =
-            new Alert(name, name + " does not use an external encoder ðŸ’€", AlertType.kInfo);
+            new Alert(name, name + " does not use an external encoder ðŸ’€", Level.LOW);
         break;
     }
 
@@ -225,11 +217,11 @@ public class PositionJointIOSparkMax implements PositionJointIO {
         new Alert(
             name,
             name + " Leader Motor Disconnected! CAN ID: " + config.canIds()[0],
-            AlertType.kError);
+            Level.HIGH);
 
     for (int i = 1; i < config.canIds().length; i++) {
       motors[i] =
-          new SparkMax(config.canIds()[i], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
+          new SparkMax(config.port(), config.canIds()[0], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
       configureMotor(
           i,
           new SparkMaxConfig().follow(motors[0], config.reversed()[i]).idleMode(IdleMode.kBrake),
@@ -239,7 +231,7 @@ public class PositionJointIOSparkMax implements PositionJointIO {
           new Alert(
               name,
               name + " Follower Motor " + i + " Disconnected! CAN ID: " + config.canIds()[i],
-              AlertType.kError);
+              Level.HIGH);
     }
 
     if (config.gravityType() == GravityType.CONSTANT) {
@@ -260,12 +252,12 @@ public class PositionJointIOSparkMax implements PositionJointIO {
     double[] temperatures = new double[motors.length];
     String[] faults = new String[motors.length];
     for (int i = 0; i < motors.length; i++) {
-      temperatures[i] = motors[i].getMotorTemperature();
+      temperatures[i] = motors[i].getMotorTemperature().get();
       StringBuilder description = new StringBuilder();
-      if (motors[i].hasActiveFault()) {
+      if (motors[i].hasActiveFault().get()) {
         description.append("Faults: ").append(motors[i].getFaults());
       }
-      if (motors[i].hasActiveWarning()) {
+      if (motors[i].hasActiveWarning().get()) {
         if (!description.isEmpty()) {
           description.append("; ");
         }
@@ -296,25 +288,27 @@ public class PositionJointIOSparkMax implements PositionJointIO {
     this(name, config, () -> 0, true);
   }
 
+
+  //TODO: moved conversion to here, make sure this works.
   @Override
   public void updateInputs(PositionJointIOInputs inputs) {
-    currentPosition = motors[0].getEncoder().getPosition();
+    currentPosition = motors[0].getEncoder().getPosition().get() / hardwareConfig.gearRatio();
 
     inputs.outputPosition = currentPosition;
     inputs.rotorPosition = currentPosition * hardwareConfig.gearRatio();
     inputs.desiredPosition = positionSetpoint;
 
-    inputs.velocity = motors[0].getEncoder().getVelocity();
+    inputs.velocity = motors[0].getEncoder().getVelocity().get() / (60.0 * hardwareConfig.gearRatio());
     inputs.desiredVelocity = velocitySetpoint;
 
     for (int i = 0; i < motors.length; i++) {
       motorsConnected[i] = motors[i].getLastError() == REVLibError.kOk;
 
-      motorPositions[i] = motors[i].getEncoder().getPosition();
-      motorVelocities[i] = motors[i].getEncoder().getVelocity();
+      motorPositions[i] = motors[i].getEncoder().getPosition().get() / hardwareConfig.gearRatio();
+      motorVelocities[i] = motors[i].getEncoder().getVelocity().get() / (60.0 * hardwareConfig.gearRatio());
 
-      motorVoltages[i] = motors[i].getAppliedOutput() * motors[i].getBusVoltage();
-      motorCurrents[i] = motors[i].getOutputCurrent();
+      motorVoltages[i] = motors[i].getAppliedOutput().get() * motors[i].getBusVoltage().get();
+      motorCurrents[i] = motors[i].getOutputCurrent().get();
 
       motorAlerts[i].set(!motorsConnected[i]);
     }

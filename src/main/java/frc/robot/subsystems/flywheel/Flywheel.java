@@ -1,8 +1,8 @@
 package frc.robot.subsystems.flywheel;
 
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.commands.flywheel.FlywheelVelocityCommand;
 import frc.robot.commands.flywheel.FlywheelVoltageCommand;
 import frc.robot.constants.types.FlywheelConstants.FlywheelGains;
@@ -83,7 +83,7 @@ public class Flywheel extends SubsystemBase {
   public void periodic() {
     flywheel.updateInputs(inputs);
     Logger.processInputs(name, inputs);
-    double nowSeconds = edu.wpi.first.wpilibj.Timer.getFPGATimestamp();
+    double nowSeconds = org.wpilib.system.Timer.getTimestamp();
     if (nowSeconds - lastHealthPollSeconds >= SystemCheckConstants.HEALTH_POLL_PERIOD_SECONDS) {
       flywheel.updateHealth(motorHealth);
       lastHealthPollSeconds = nowSeconds;

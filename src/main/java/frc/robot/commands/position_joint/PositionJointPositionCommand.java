@@ -1,6 +1,6 @@
 package frc.robot.commands.position_joint;
 
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.command2.Command;
 import frc.robot.subsystems.position_joint.PositionJoint;
 import java.util.function.DoubleSupplier;
 

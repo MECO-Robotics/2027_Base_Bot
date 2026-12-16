@@ -2,8 +2,8 @@ package frc.robot.commands.drive;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.driverstation.Alliance;
 import org.junit.jupiter.api.Test;
 
 class DriveCommandsTest {
@@ -14,7 +14,7 @@ class DriveCommandsTest {
     Rotation2d fieldTarget = Rotation2d.fromDegrees(37.0);
 
     Rotation2d requestTarget =
-        DriveCommands.toOperatorPerspectiveTarget(fieldTarget, Alliance.Blue);
+        DriveCommands.toOperatorPerspectiveTarget(fieldTarget, Alliance.BLUE);
 
     assertEquals(0.0, requestTarget.minus(fieldTarget).getRadians(), EPSILON);
   }
@@ -23,8 +23,8 @@ class DriveCommandsTest {
   void redOperatorPerspectiveDoesNotFlipAbsoluteAimHeading() {
     Rotation2d fieldTarget = Rotation2d.fromDegrees(37.0);
 
-    Rotation2d requestTarget = DriveCommands.toOperatorPerspectiveTarget(fieldTarget, Alliance.Red);
-    Rotation2d ctreAppliedFieldTarget = requestTarget.plus(Rotation2d.kPi);
+    Rotation2d requestTarget = DriveCommands.toOperatorPerspectiveTarget(fieldTarget, Alliance.RED);
+    Rotation2d ctreAppliedFieldTarget = requestTarget.plus(Rotation2d.PI);
 
     assertEquals(0.0, ctreAppliedFieldTarget.minus(fieldTarget).getRadians(), EPSILON);
   }

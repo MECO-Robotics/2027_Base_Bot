@@ -19,12 +19,12 @@ import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 import frc.robot.constants.types.FlywheelConstants.FlywheelGains;
 import frc.robot.constants.types.FlywheelConstants.FlywheelHardwareConfig;
 import java.util.ArrayList;
@@ -70,7 +70,10 @@ public class FlywheelIOTalonFX implements FlywheelIO {
    */
   public FlywheelIOTalonFX(String name, FlywheelHardwareConfig config) {
     this.name = name;
-    CANBus canBus = new CANBus(config.canBus());
+    
+    //TODO: Add CANivore support for CANBus
+    CANBus canBus = new CANBus(config.port());
+
     int numMotors = config.canIds().length;
 
     assert numMotors > 0 && (numMotors == config.reversed().length);
@@ -117,7 +120,7 @@ public class FlywheelIOTalonFX implements FlywheelIO {
         new Alert(
             name,
             name + " Leader Motor Disconnected! CAN ID: " + config.canIds()[0],
-            AlertType.kError);
+            Level.HIGH);
 
     for (int i = 1; i < config.canIds().length; i++) {
       motorval = config.reversed()[i] ? MotorAlignmentValue.Opposed : MotorAlignmentValue.Aligned;
@@ -138,7 +141,7 @@ public class FlywheelIOTalonFX implements FlywheelIO {
           new Alert(
               name,
               name + " Follower Motor " + i + " Disconnected! CAN ID: " + config.canIds()[i],
-              AlertType.kError);
+              Level.HIGH);
 
       positions.add(motors[i].getPosition());
       velocities.add(motors[i].getVelocity());

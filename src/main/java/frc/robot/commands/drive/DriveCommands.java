@@ -2,15 +2,19 @@ package frc.robot.commands.drive;
 
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Transform2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import frc.robot.constants.drive.DrivetrainConstants;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
 import frc.robot.util.mechanical_advantage.LoggedTunableNumber;
@@ -87,7 +91,7 @@ public class DriveCommands {
                   Math.min(ANGLE_MAX_VELOCITY.get(), DrivetrainConstants.MAX_ANGULAR_RATE);
               Rotation2d operatorRelativeTarget =
                   toOperatorPerspectiveTarget(
-                      rotationSupplier.get(), DriverStation.getAlliance().orElse(Alliance.Blue));
+                      rotationSupplier.get(), MatchState.getAlliance().orElse(Alliance.BLUE));
 
               drivetrain.setControl(
                   driveAtAngleRequest
@@ -109,7 +113,7 @@ public class DriveCommands {
    * translation.
    */
   static Rotation2d toOperatorPerspectiveTarget(Rotation2d fieldTarget, Alliance alliance) {
-    return alliance == Alliance.Red ? fieldTarget.minus(Rotation2d.kPi) : fieldTarget;
+    return alliance == Alliance.RED ? fieldTarget.minus(Rotation2d.PI) : fieldTarget;
   }
 
   // // public static Command azimuthTuning()

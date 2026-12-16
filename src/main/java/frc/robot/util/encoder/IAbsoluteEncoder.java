@@ -1,6 +1,6 @@
 package frc.robot.util.encoder;
 
-import edu.wpi.first.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 public interface IAbsoluteEncoder {
   public default Rotation2d getAbsoluteAngle() {

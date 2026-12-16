@@ -4,7 +4,7 @@ import com.revrobotics.PersistMode;
 import com.revrobotics.REVLibError;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.ClosedLoopSlot;
-import com.revrobotics.spark.SparkBase.ControlType;
+import com.revrobotics.spark.SparkLowLevel.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.ClosedLoopConfig;
@@ -12,8 +12,8 @@ import com.revrobotics.spark.config.EncoderConfig;
 import com.revrobotics.spark.config.MAXMotionConfig;
 import com.revrobotics.spark.config.SparkBaseConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 import frc.robot.constants.types.FlywheelConstants.FlywheelGains;
 import frc.robot.constants.types.FlywheelConstants.FlywheelHardwareConfig;
 import frc.robot.systemcheck.MotorHealthData;
@@ -22,6 +22,8 @@ import frc.robot.util.feedforwards.TunableSimpleMotorFeedforward;
 /** SparkMax-backed implementation of {@link FlywheelIO}. */
 public class FlywheelIOSparkMax implements FlywheelIO {
   private final String name;
+
+  FlywheelHardwareConfig config;
 
   private final SparkMax[] motors;
   private final SparkBaseConfig leaderConfig;
@@ -61,6 +63,7 @@ public class FlywheelIOSparkMax implements FlywheelIO {
    */
   public FlywheelIOSparkMax(String name, FlywheelHardwareConfig config, boolean isBrushless) {
     this.name = name;
+    this.config = config;
 
     int numMotors = config.canIds().length;
     currentLimitAmps = config.currentLimit();
@@ -75,16 +78,12 @@ public class FlywheelIOSparkMax implements FlywheelIO {
     motorVoltages = new double[numMotors];
     motorCurrents = new double[numMotors];
     motorAlerts = new Alert[numMotors];
-
+    
     motors[0] =
-        new SparkMax(config.canIds()[0], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
+        new SparkMax(config.port(),config.canIds()[0], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
     if (isBrushless) {
       leaderConfig =
           new SparkMaxConfig()
-              .apply(
-                  new EncoderConfig()
-                      .positionConversionFactor(1.0 / config.gearRatio())
-                      .velocityConversionFactor(1.0 / (60.0 * config.gearRatio())))
               .inverted(config.reversed()[0])
               .smartCurrentLimit(config.currentLimit());
 
@@ -94,8 +93,6 @@ public class FlywheelIOSparkMax implements FlywheelIO {
           new SparkMaxConfig()
               .apply(
                   new EncoderConfig()
-                      .positionConversionFactor(1.0 / config.gearRatio())
-                      .velocityConversionFactor(1.0 / (60.0 * config.gearRatio()))
                       .inverted(config.reversed()[0]));
     }
 
@@ -106,11 +103,11 @@ public class FlywheelIOSparkMax implements FlywheelIO {
         new Alert(
             name,
             name + " Leader Motor Disconnected! CAN ID: " + config.canIds()[0],
-            AlertType.kError);
+            Level.HIGH);
 
     for (int i = 1; i < config.canIds().length; i++) {
       motors[i] =
-          new SparkMax(config.canIds()[i], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
+          new SparkMax(config.port(), config.canIds()[i], isBrushless ? MotorType.kBrushless : MotorType.kBrushed);
       motors[i].configure(
           new SparkMaxConfig()
               .follow(motors[0], config.reversed()[i])
@@ -122,7 +119,7 @@ public class FlywheelIOSparkMax implements FlywheelIO {
           new Alert(
               name,
               name + " Follower Motor " + i + " Disconnected! CAN ID: " + config.canIds()[i],
-              AlertType.kError);
+              Level.HIGH);
     }
 
     feedforward = new TunableSimpleMotorFeedforward(0, 0, 0);
@@ -133,12 +130,12 @@ public class FlywheelIOSparkMax implements FlywheelIO {
     double[] temperatures = new double[motors.length];
     String[] faults = new String[motors.length];
     for (int i = 0; i < motors.length; i++) {
-      temperatures[i] = motors[i].getMotorTemperature();
+      temperatures[i] = motors[i].getMotorTemperature().get();
       StringBuilder description = new StringBuilder();
-      if (motors[i].hasActiveFault()) {
+      if (motors[i].hasActiveFault().get()) {
         description.append("Faults: ").append(motors[i].getFaults());
       }
-      if (motors[i].hasActiveWarning()) {
+      if (motors[i].hasActiveWarning().get()) {
         if (!description.isEmpty()) {
           description.append("; ");
         }
@@ -162,19 +159,21 @@ public class FlywheelIOSparkMax implements FlywheelIO {
 
   @Override
   public void updateInputs(FlywheelIOInputs inputs) {
-    inputs.velocity = motors[0].getEncoder().getVelocity();
-    inputs.position = motors[0].getEncoder().getPosition();
+
+    //TODO: moved gear ratio conversion to update inputs, test if works.
+    inputs.velocity = motors[0].getEncoder().getVelocity().get() / config.gearRatio();
+    inputs.position = motors[0].getEncoder().getPosition().get() / (60.0 * config.gearRatio());
 
     inputs.desiredVelocity = velocitySetpoint;
 
     for (int i = 0; i < motors.length; i++) {
       motorsConnected[i] = motors[i].getLastError() == REVLibError.kOk;
 
-      motorPositions[i] = motors[i].getEncoder().getPosition();
-      motorVelocities[i] = motors[i].getEncoder().getVelocity();
+      motorPositions[i] = motors[i].getEncoder().getPosition().get() / config.gearRatio();
+      motorVelocities[i] = motors[i].getEncoder().getVelocity().get()/ (60.0 * config.gearRatio());
 
-      motorVoltages[i] = motors[i].getAppliedOutput() * 12;
-      motorCurrents[i] = motors[i].getOutputCurrent();
+      motorVoltages[i] = motors[i].getAppliedOutput().get() * 12;
+      motorCurrents[i] = motors[i].getOutputCurrent().get();
 
       motorAlerts[i].set(!motorsConnected[i]);
     }
@@ -198,7 +197,7 @@ public class FlywheelIOSparkMax implements FlywheelIO {
             velocitySetpoint,
             ControlType.kMAXMotionVelocityControl,
             ClosedLoopSlot.kSlot0,
-            feedforward.calculateWithVelocities(motors[0].getEncoder().getVelocity(), velocity));
+            feedforward.calculateWithVelocities(motors[0].getEncoder().getVelocity().get(), velocity));
   }
 
   @Override

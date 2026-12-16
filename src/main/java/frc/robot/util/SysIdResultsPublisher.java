@@ -1,7 +1,9 @@
 package frc.robot.util;
 
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.wpilib.system.Timer;
+
+import frc.robot.subsystems.drive.Telemetry;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 
@@ -18,7 +20,7 @@ public class SysIdResultsPublisher {
     String entry =
         String.format(
             "{\"timestampSec\":%.3f,\"test\":\"%s\",\"interrupted\":%s,\"durationSec\":%.3f,\"maxAbsAppliedVolts\":%.3f,\"startPosition\":%.6f,\"endPosition\":%.6f,\"deltaPosition\":%.6f,\"startVelocity\":%.6f,\"endVelocity\":%.6f,\"peakAbsVelocity\":%.6f}",
-            Timer.getFPGATimestamp(),
+            Timer.getTimestamp(),
             escape(testName),
             interrupted ? "true" : "false",
             stats.getDurationSec(),
@@ -35,8 +37,9 @@ public class SysIdResultsPublisher {
       recentResults.removeFirst();
     }
 
-    SmartDashboard.putString(RESULTS_KEY, "[" + String.join(",", recentResults) + "]");
-    SmartDashboard.putString("SysId/LastResult", entry);
+    //TODO: fix this
+    // SmartDashboard.putString(RESULTS_KEY, "[" + String.join(",", recentResults) + "]");
+    // Telemetry.log("SysId/LastResult", entry);
   }
 
   private static String escape(String value) {

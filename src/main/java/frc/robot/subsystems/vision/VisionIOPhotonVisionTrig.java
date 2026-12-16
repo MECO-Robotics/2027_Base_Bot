@@ -1,12 +1,12 @@
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Transform2d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.util.Units;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.util.Units;
 import frc.robot.constants.vision.VisionConstants;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -78,8 +78,8 @@ public class VisionIOPhotonVisionTrig implements VisionIO {
                 .toPose2d();
 
         Translation2d fieldToCamTranslation =
-            new Pose2d(tagPose2d.getTranslation(), camToTagRotation.plus(Rotation2d.kPi))
-                .transformBy(new Transform2d(distance2d, 0.0, Rotation2d.kZero))
+            new Pose2d(tagPose2d.getTranslation(), camToTagRotation.plus(Rotation2d.PI))
+                .transformBy(new Transform2d(distance2d, 0.0, Rotation2d.ZERO))
                 .getTranslation();
 
         Pose2d robotPose2d =
@@ -89,7 +89,7 @@ public class VisionIOPhotonVisionTrig implements VisionIO {
                         new Pose2d(
                             robotToCamera.getTranslation().toTranslation2d(),
                             robotToCamera.getRotation().toRotation2d()),
-                        Pose2d.kZero));
+                        Pose2d.ZERO));
         robotPose2d = new Pose2d(robotPose2d.getTranslation(), gyro);
 
         poseObservations.add(

@@ -1,8 +1,8 @@
 // package frc.robot.subsystems.position_joint;
 
 // import static org.junit.jupiter.api.Assertions.*;
-// import edu.wpi.first.hal.HAL;
-// import edu.wpi.first.wpilibj2.command.CommandScheduler;
+// import org.wpilib.hardware.hal.HAL;
+// import org.wpilib.command2.CommandScheduler;
 // import frc.robot.constants.subsystems.IntakeConstants;
 // import org.junit.jupiter.api.Test;
 

@@ -4,11 +4,11 @@
 // import static org.junit.jupiter.api.Assertions.assertFalse;
 // import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// import edu.wpi.first.math.geometry.Pose2d;
-// import edu.wpi.first.math.geometry.Rotation2d;
-// import edu.wpi.first.math.geometry.Translation2d;
-// import edu.wpi.first.math.util.Units;
-// import edu.wpi.first.wpilibj.DriverStation.Alliance;
+// import org.wpilib.math.geometry.Pose2d;
+// import org.wpilib.math.geometry.Rotation2d;
+// import org.wpilib.math.geometry.Translation2d;
+// import org.wpilib.math.util.Units;
+// import org.wpilib.driverstation.Alliance;
 // import frc.robot.constants.FieldConstants.Hub;
 // import frc.robot.constants.subsystems.ShooterConstants;
 // import frc.robot.constants.vision.VisionConstants;
@@ -165,12 +165,12 @@
 // 	void physicalShooterFacesItsAllianceHubFromBothSidesOfTheField() {
 // 		for (Alliance alliance : Alliance.values()) {
 // 			Translation2d hub = Hub.hubPosition(alliance);
-// 			boolean blue = alliance == Alliance.Blue;
+// 			boolean blue = alliance == Alliance.BLUE;
 // 			Rotation2d expectedRobotHeading = blue ? Rotation2d.kZero : Rotation2d.kPi;
 // 			double robotX = hub.getX() + (blue ? 2.0 : -2.0);
 // 			Pose2d robotPose = new Pose2d(robotX, hub.getY(), expectedRobotHeading);
 // 			ShotSolution solution = calculateReal(robotPose, hub);
-// 			Pose2d shooterPose = robotPose.transformBy(new edu.wpi.first.math.geometry.Transform2d(
+// 			Pose2d shooterPose = robotPose.transformBy(new org.wpilib.math.geometry.Transform2d(
 // 					ShooterConstants.SHOOTER_EXIT_TRANSLATION, Rotation2d.kZero));
 // 			Rotation2d targetBearing = hub.minus(shooterPose.getTranslation()).getAngle();
 // 			Rotation2d physicalShooterFacing =

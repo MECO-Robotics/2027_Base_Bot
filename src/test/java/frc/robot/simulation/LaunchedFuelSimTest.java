@@ -3,11 +3,11 @@
 // import static org.junit.jupiter.api.Assertions.assertEquals;
 // import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// import edu.wpi.first.math.geometry.Pose2d;
-// import edu.wpi.first.math.geometry.Rotation2d;
-// import edu.wpi.first.math.geometry.Translation2d;
-// import edu.wpi.first.math.kinematics.ChassisSpeeds;
-// import edu.wpi.first.math.util.Units;
+// import org.wpilib.math.geometry.Pose2d;
+// import org.wpilib.math.geometry.Rotation2d;
+// import org.wpilib.math.geometry.Translation2d;
+// import org.wpilib.math.kinematics.ChassisVelocities;
+// import org.wpilib.math.util.Units;
 // import frc.robot.commands.shooter.ShooterCalculator;
 // import frc.robot.constants.simulation.MapleSimConstants;
 // import org.junit.jupiter.api.Test;
@@ -103,10 +103,10 @@
 
 // 	private RebuiltFuelOnFly createProjectile(double launchSpeedMetersPerSecond, double
 // launchPitchRadians) {
-// 		return new RebuiltFuelOnFly(Translation2d.kZero, Translation2d.kZero, new ChassisSpeeds(),
+// 		return new RebuiltFuelOnFly(Translation2d.kZero, Translation2d.kZero, new ChassisVelocities(),
 // Rotation2d.kZero,
-// 				edu.wpi.first.units.Units.Meters.of(MapleSimConstants.SHOOTER_HEIGHT_METERS),
-// 				edu.wpi.first.units.Units.MetersPerSecond.of(launchSpeedMetersPerSecond),
-// 				edu.wpi.first.units.Units.Radians.of(launchPitchRadians));
+// 				org.wpilib.units.Units.Meters.of(MapleSimConstants.SHOOTER_HEIGHT_METERS),
+// 				org.wpilib.units.Units.MetersPerSecond.of(launchSpeedMetersPerSecond),
+// 				org.wpilib.units.Units.Radians.of(launchPitchRadians));
 // 	}
 // }

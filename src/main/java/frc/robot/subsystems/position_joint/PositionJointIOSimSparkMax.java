@@ -1,12 +1,9 @@
 package frc.robot.subsystems.position_joint;
 
-import static edu.wpi.first.units.Units.Rotations;
-import static edu.wpi.first.units.Units.RotationsPerSecond;
-
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.sim.SparkMaxSim;
-import com.revrobotics.spark.SparkBase.ControlType;
+import com.revrobotics.spark.SparkLowLevel.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.AbsoluteEncoderConfig;
@@ -18,13 +15,14 @@ import com.revrobotics.spark.config.MAXMotionConfig.MAXMotionPositionMode;
 import com.revrobotics.spark.config.SoftLimitConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.simulation.BatterySim;
-import edu.wpi.first.wpilibj.simulation.DCMotorSim;
-import edu.wpi.first.wpilibj.simulation.ElevatorSim;
-import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.math.util.Units;
+import org.wpilib.system.RobotController;
+import org.wpilib.simulation.BatterySim;
+import org.wpilib.simulation.DCMotorSim;
+import org.wpilib.simulation.ElevatorSim;
+import org.wpilib.simulation.RoboRioSim;
 import frc.robot.constants.types.PositionJointConstants.GravityType;
 import frc.robot.constants.types.PositionJointConstants.MechanismType;
 import frc.robot.constants.types.PositionJointConstants.PositionJointGains;
@@ -101,11 +99,12 @@ public class PositionJointIOSimSparkMax implements PositionJointIO {
     } else {
       double outputSideMoiKgMetersSquared =
           config.momentOfInertiaKgMetersSquared() * config.gearRatio() * config.gearRatio();
+        //TODO: Test/Adjust when new sim is working
       rotationalSim =
-          new DCMotorSim(
-              LinearSystemId.createDCMotorSystem(
-                  simMotorModel, outputSideMoiKgMetersSquared, config.gearRatio()),
-              simMotorModel);
+        new DCMotorSim(
+            Models.singleJointedArmFromPhysicalConstants(
+                simMotorModel, config.momentOfInertiaKgMetersSquared(), config.gearRatio()),
+            simMotorModel);
       linearSim = null;
     }
 
@@ -117,12 +116,12 @@ public class PositionJointIOSimSparkMax implements PositionJointIO {
       feedforwardPositionAddition = config.gravityType() == GravityType.SINE ? -Math.PI / 2.0 : 0.0;
     }
 
-    motors[0] = new SparkMax(config.canIds()[0], MotorType.kBrushless);
+    motors[0] = new SparkMax(null, numMotors, MotorType.kBrushless);
     leaderConfig = createLeaderConfig(config);
     motors[0].configure(
         leaderConfig, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
     for (int i = 1; i < numMotors; i++) {
-      motors[i] = new SparkMax(config.canIds()[i], MotorType.kBrushless);
+      motors[i] = new SparkMax(null, config.canIds()[i], MotorType.kBrushless);
       motors[i].configure(
           new SparkMaxConfig().follow(motors[0], config.reversed()[i]).idleMode(IdleMode.kBrake),
           ResetMode.kNoResetSafeParameters,
@@ -273,13 +272,13 @@ public class PositionJointIOSimSparkMax implements PositionJointIO {
         != frc.robot.constants.types.PositionJointConstants.EncoderType.INTERNAL;
   }
 
+  //TODO: had to remove postition/velo conversion factors, fix to help with debug/logging
+
   /** Builds the shared base configuration for the leader Spark Max. */
   private SparkMaxConfig createLeaderConfig(PositionJointHardwareConfig config) {
     SparkMaxConfig leader = new SparkMaxConfig();
     leader.apply(
-        new EncoderConfig()
-            .positionConversionFactor(1.0 / config.gearRatio())
-            .velocityConversionFactor(1.0 / (60.0 * config.gearRatio())));
+        new EncoderConfig());
     leader.apply(
         new ClosedLoopConfig()
             .apply(
@@ -295,8 +294,6 @@ public class PositionJointIOSimSparkMax implements PositionJointIO {
         == frc.robot.constants.types.PositionJointConstants.EncoderType.EXTERNAL_SPARK) {
       leader.apply(
           new AbsoluteEncoderConfig()
-              .positionConversionFactor(1.0)
-              .velocityConversionFactor(1.0)
               .zeroOffset(config.encoderOffset().getRotations())
               .averageDepth(2));
     }
@@ -326,17 +323,17 @@ public class PositionJointIOSimSparkMax implements PositionJointIO {
   /** Returns the simulated mechanism position in subsystem units. */
   private double getMechanismPosition() {
     if (config.mechanismType() == MechanismType.LINEAR) {
-      return linearSim.getPositionMeters();
+      return linearSim.getPosition();
     }
-    return rotationalSim.getAngularPosition().in(Rotations);
+    return Units.radiansToRotations(rotationalSim.getAngularPosition());
   }
 
   /** Returns the simulated mechanism velocity in subsystem units per second. */
   private double getMechanismVelocity() {
     if (config.mechanismType() == MechanismType.LINEAR) {
-      return linearSim.getVelocityMetersPerSecond();
+      return linearSim.getVelocity();
     }
-    return rotationalSim.getAngularVelocity().in(RotationsPerSecond);
+    return Units.radiansToRotations(rotationalSim.getAngularVelocity());
   }
 
   /** Routes the current applied voltage into the appropriate simulation model. */
@@ -360,9 +357,9 @@ public class PositionJointIOSimSparkMax implements PositionJointIO {
   /** Returns the simulated current draw for battery loading calculations. */
   private double getSimulationCurrentDrawAmps() {
     if (config.mechanismType() == MechanismType.LINEAR) {
-      return linearSim.getCurrentDrawAmps();
+      return linearSim.getCurrentDraw();
     }
-    return rotationalSim.getCurrentDrawAmps();
+    return rotationalSim.getCurrentDraw();
   }
 
   private boolean shouldHoldBrake(double appliedVoltage, double mechanismVelocity) {

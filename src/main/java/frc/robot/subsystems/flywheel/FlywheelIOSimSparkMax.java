@@ -1,26 +1,23 @@
 package frc.robot.subsystems.flywheel;
 
-import static edu.wpi.first.units.Units.RotationsPerSecond;
-import static edu.wpi.first.units.Units.RotationsPerSecondPerSecond;
-
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.sim.SparkMaxSim;
 import com.revrobotics.spark.ClosedLoopSlot;
-import com.revrobotics.spark.SparkBase.ControlType;
+import com.revrobotics.spark.SparkLowLevel.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.ClosedLoopConfig;
-import com.revrobotics.spark.config.EncoderConfig;
 import com.revrobotics.spark.config.MAXMotionConfig;
 import com.revrobotics.spark.config.SparkBaseConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.simulation.BatterySim;
-import edu.wpi.first.wpilibj.simulation.DCMotorSim;
-import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.math.util.Units;
+import org.wpilib.system.RobotController;
+import org.wpilib.simulation.BatterySim;
+import org.wpilib.simulation.DCMotorSim;
+import org.wpilib.simulation.RoboRioSim;
 import frc.robot.constants.types.FlywheelConstants.FlywheelGains;
 import frc.robot.constants.types.FlywheelConstants.FlywheelHardwareConfig;
 import frc.robot.util.feedforwards.TunableSimpleMotorFeedforward;
@@ -58,23 +55,23 @@ public class FlywheelIOSimSparkMax implements FlywheelIO {
 
     plant =
         new DCMotorSim(
-            LinearSystemId.createDCMotorSystem(
+            Models.singleJointedArmFromPhysicalConstants(
                 simMotorModel, config.momentOfInertiaKgMetersSquared(), config.gearRatio()),
             simMotorModel);
 
-    motors[0] = new SparkMax(config.canIds()[0], MotorType.kBrushless);
+    motors[0] = new SparkMax(null, numMotors, MotorType.kBrushless);
+
+    //TODO: had to remove postition/velo conversion factors, fix to help with debug/logging
     leaderConfig =
         new SparkMaxConfig()
-            .apply(
-                new EncoderConfig()
-                    .positionConversionFactor(1.0 / config.gearRatio())
-                    .velocityConversionFactor(1.0 / (60.0 * config.gearRatio())))
             .inverted(config.reversed()[0])
             .smartCurrentLimit(config.currentLimit());
     motors[0].configure(
         leaderConfig, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
+
+        //TODO: check sim if null is ok
     for (int i = 1; i < numMotors; i++) {
-      motors[i] = new SparkMax(config.canIds()[i], MotorType.kBrushless);
+      motors[i] = new SparkMax(null, config.canIds()[i], MotorType.kBrushless);
       motors[i].configure(
           new SparkMaxConfig()
               .follow(motors[0], config.reversed()[i])
@@ -89,8 +86,8 @@ public class FlywheelIOSimSparkMax implements FlywheelIO {
   public void updateInputs(FlywheelIOInputs inputs) {
     double availableVoltage = RobotController.getBatteryVoltage();
     double simulationBusVoltage = Math.max(0.1, availableVoltage);
-    double measuredPosition = plant.getAngularPositionRotations();
-    measuredVelocity = plant.getAngularVelocity().in(RotationsPerSecond);
+    double measuredPosition = Units.radiansToRotations(plant.getAngularPosition());
+    measuredVelocity = Units.radiansToRotations(plant.getAngularVelocity());
 
     leaderSim.iterate(measuredVelocity, simulationBusVoltage, 0.02);
     double appliedVoltage = leaderSim.getAppliedOutput() * availableVoltage;
@@ -98,12 +95,12 @@ public class FlywheelIOSimSparkMax implements FlywheelIO {
     plant.update(0.02);
 
     double loadedBatteryVoltage =
-        BatterySim.calculateDefaultBatteryLoadedVoltage(plant.getCurrentDrawAmps());
+        BatterySim.calculateDefaultBatteryLoadedVoltage(plant.getCurrentDraw());
     RoboRioSim.setVInVoltage(loadedBatteryVoltage);
 
-    measuredPosition = plant.getAngularPositionRotations();
-    measuredVelocity = plant.getAngularVelocity().in(RotationsPerSecond);
-    double measuredAcceleration = plant.getAngularAcceleration().in(RotationsPerSecondPerSecond);
+    measuredPosition = Units.radiansToRotations(plant.getAngularPosition());
+    measuredVelocity = Units.radiansToRotations(plant.getAngularVelocity());
+    double measuredAcceleration = Units.radiansToRotations(plant.getAngularAcceleration());
 
     inputs.velocity = measuredVelocity;
     inputs.position = measuredPosition;
@@ -116,7 +113,7 @@ public class FlywheelIOSimSparkMax implements FlywheelIO {
       motorVelocities[i] = measuredVelocity;
       motorAccelerations[i] = measuredAcceleration;
       motorVoltages[i] = appliedVoltage;
-      motorCurrents[i] = plant.getCurrentDrawAmps();
+      motorCurrents[i] = plant.getCurrentDraw();
     }
 
     inputs.motorPositions = motorPositions;

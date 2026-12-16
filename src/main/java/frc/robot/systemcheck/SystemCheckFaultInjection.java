@@ -1,8 +1,8 @@
 package frc.robot.systemcheck;
 
-import edu.wpi.first.networktables.BooleanEntry;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.networktables.BooleanEntry;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.framework.RobotBase;
 import java.util.ArrayList;
 import java.util.List;
 import org.littletonrobotics.junction.Logger;

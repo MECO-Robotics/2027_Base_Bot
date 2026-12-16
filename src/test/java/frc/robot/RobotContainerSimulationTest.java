@@ -1,28 +1,32 @@
-// package frc.robot;
+package frc.robot;
 
 // import static org.junit.jupiter.api.Assertions.assertEquals;
 // import static org.junit.jupiter.api.Assertions.assertFalse;
 // import static org.junit.jupiter.api.Assertions.assertNotEquals;
 // import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// import edu.wpi.first.hal.AllianceStationID;
-// import edu.wpi.first.hal.HAL;
-// import edu.wpi.first.math.util.Units;
-// import edu.wpi.first.math.geometry.Pose2d;
-// import edu.wpi.first.math.geometry.Rotation2d;
-// import edu.wpi.first.math.geometry.Transform2d;
-// import edu.wpi.first.math.geometry.Translation2d;
-// import edu.wpi.first.networktables.NetworkTableInstance;
-// import edu.wpi.first.wpilibj.DriverStation;
-// import edu.wpi.first.wpilibj.DriverStation.Alliance;
-// import edu.wpi.first.wpilibj.GenericHID;
-// import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-// import edu.wpi.first.wpilibj.simulation.RoboRioSim;
-// import edu.wpi.first.wpilibj.simulation.SimHooks;
-// import edu.wpi.first.wpilibj.simulation.XboxControllerSim;
-// import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-// import edu.wpi.first.wpilibj2.command.Command;
-// import edu.wpi.first.wpilibj2.command.CommandScheduler;
+// import org.wpilib.hardware.hal.AllianceStationID;
+// import org.wpilib.hardware.hal.HAL;
+// import org.wpilib.math.util.Units;
+// import org.wpilib.math.geometry.Pose2d;
+// import org.wpilib.math.geometry.Rotation2d;
+// import org.wpilib.math.geometry.Transform2d;
+// import org.wpilib.math.geometry.Translation2d;
+// import org.wpilib.networktables.NetworkTableInstance;
+// import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+// import org.wpilib.driverstation.Alliance;
+// import org.wpilib.driverstation.GenericHID;
+// import org.wpilib.simulation.DriverStationSim;
+// import org.wpilib.simulation.RoboRioSim;
+// import org.wpilib.simulation.SimHooks;
+// import org.wpilib.simulation.XboxControllerSim;
+// import org.wpilib.smartdashboard.SmartDashboard;
+// import org.wpilib.command2.Command;
+// import org.wpilib.command2.CommandScheduler;
 // import frc.robot.commands.drive.DriveCommands;
 // import frc.robot.constants.FieldConstants;
 // import frc.robot.constants.subsystems.IntakeConstants;
@@ -76,7 +80,7 @@
 // 		DriverStationSim.resetData();
 // 		Alliance configuredAlliance = configuredTestAlliance();
 // 		DriverStationSim.setAllianceStationId(
-// 				configuredAlliance == Alliance.Red ? AllianceStationID.Red1 : AllianceStationID.Blue1);
+// 				configuredAlliance == Alliance.RED ? AllianceStationID.Red1 : AllianceStationID.Blue1);
 // 		DriverStationSim.setDsAttached(true);
 // 		DriverStationSim.setAutonomous(false);
 // 		DriverStationSim.setEnabled(true);
@@ -86,13 +90,13 @@
 // 		controller.setButtonCount(10);
 // 		controller.setPOVCount(1);
 // 		controller.notifyNewData();
-// 		var copilot = new edu.wpi.first.wpilibj.simulation.GenericHIDSim(1);
+// 		var copilot = new org.wpilib.simulation.GenericHIDSim(1);
 // 		copilot.setAxisCount(6);
 // 		copilot.setButtonCount(10);
 // 		copilot.setPOVCount(1);
 // 		copilot.notifyNewData();
 // 		DriverStation.refreshData();
-// 		assertEquals(configuredAlliance, DriverStation.getAlliance().orElseThrow(),
+// 		assertEquals(configuredAlliance, MatchState.getAlliance().orElseThrow(),
 // 				"The simulation must use the requested FRC_TEST_ALLIANCE");
 // 		setCalibrationInputs(false, 0.000, 30.0);
 
@@ -116,8 +120,8 @@
 // 		String requestedAlliance = System.getenv().getOrDefault("FRC_TEST_ALLIANCE", "blue").trim()
 // 				.toLowerCase(Locale.ROOT);
 // 		return switch (requestedAlliance) {
-// 			case "blue" -> Alliance.Blue;
-// 			case "red" -> Alliance.Red;
+// 			case "blue" -> Alliance.BLUE;
+// 			case "red" -> Alliance.RED;
 // 			default -> throw new IllegalArgumentException(
 // 					"FRC_TEST_ALLIANCE must be either 'blue' or 'red', but was '" + requestedAlliance + "'");
 // 		};
@@ -279,7 +283,7 @@
 // 			DriverStationSim.setAutonomous(true);
 // 			refreshSimulationState();
 // 			SimulatedArena.getInstance().clearGamePieces();
-// 			container.simulationAutonomousInit(edu.wpi.first.wpilibj2.command.Commands.none());
+// 			container.simulationAutonomousInit(org.wpilib.command2.Commands.none());
 // 			assertEquals(0, SimulatedArena.getInstance().gamePiecesOnField().size(),
 // 					"Auto init must not repopulate fuel");
 // 			Pose2d endPose = new Pose2d(2, 2, Rotation2d.fromDegrees(35));
@@ -304,7 +308,7 @@
 // 				DriverStationSim.setEnabled(false);
 // 			}
 // 			refreshSimulationState();
-// 			assertFalse(disconnect ? DriverStation.isDSAttached() : DriverStation.isEnabled(),
+// 			assertFalse(disconnect ? RobotState.isDSAttached() : RobotState.isEnabled(),
 // 					"DS transition must be visible");
 // 			assertNeutralFuelCount();
 // 			assertEquals(0, simulatedIntake.getStoredFuelCount());
@@ -341,8 +345,8 @@
 // 	}
 
 // 	private void assertNeutralFuelCount() {
-// 		double minX = FieldConstants.Trench.neutralEdgeX(Alliance.Blue);
-// 		double maxX = FieldConstants.Trench.neutralEdgeX(Alliance.Red);
+// 		double minX = FieldConstants.Trench.neutralEdgeX(Alliance.BLUE);
+// 		double maxX = FieldConstants.Trench.neutralEdgeX(Alliance.RED);
 // 		long count =
 // java.util.Arrays.stream(SimulatedArena.getInstance().getGamePiecesArrayByType("Fuel"))
 // 				.filter(pose -> pose.getX() > minX && pose.getX() < maxX).count();
@@ -479,8 +483,8 @@
 // 	}
 
 // 	private void verifyAllianceCanChangeWithoutRestartingSimulation() {
-// 		Alliance startingAlliance = DriverStation.getAlliance().orElseThrow();
-// 		Alliance oppositeAlliance = startingAlliance == Alliance.Blue ? Alliance.Red : Alliance.Blue;
+// 		Alliance startingAlliance = MatchState.getAlliance().orElseThrow();
+// 		Alliance oppositeAlliance = startingAlliance == Alliance.BLUE ? Alliance.RED : Alliance.BLUE;
 
 // 		verifyAllianceDriveAndAim(startingAlliance);
 // 		verifyAllianceDriveAndAim(oppositeAlliance);
@@ -490,13 +494,13 @@
 // 	private void verifyAllianceDriveAndAim(Alliance alliance) {
 // 		DriverStationSim.setEnabled(false);
 // 		DriverStationSim
-// 				.setAllianceStationId(alliance == Alliance.Red ? AllianceStationID.Red1 :
+// 				.setAllianceStationId(alliance == Alliance.RED ? AllianceStationID.Red1 :
 // AllianceStationID.Blue1);
 // 		DriverStationSim.notifyNewData();
 // 		DriverStation.refreshData();
 // 		runCycles(5);
 
-// 		assertEquals(alliance, DriverStation.getAlliance().orElseThrow(),
+// 		assertEquals(alliance, MatchState.getAlliance().orElseThrow(),
 // 				"Driver Station alliance must update while disabled without restarting robot code");
 // 		assertEquals(FieldConstants.Hub.hubPosition(alliance), FieldConstants.Hub.hubPosition(),
 // 				"Pose-based shooting must select the newly selected alliance hub");
@@ -518,15 +522,15 @@
 // 		runCycles(SETTLE_CYCLES);
 
 // 		double driveDeltaX = container.drivetrain.getPhysicsPose().getX() - driveStart.getX();
-// 		double expectedDirection = alliance == Alliance.Blue ? 1.0 : -1.0;
+// 		double expectedDirection = alliance == Alliance.BLUE ? 1.0 : -1.0;
 // 		assertTrue(driveDeltaX * expectedDirection > 0.05,
 // 				() -> alliance + " driver-forward movement used the wrong field direction: deltaX=" +
 // driveDeltaX);
-// 		assertEquals(alliance == Alliance.Red, container.drivetrain.shouldFlipAutoPath(),
+// 		assertEquals(alliance == Alliance.RED, container.drivetrain.shouldFlipAutoPath(),
 // 				"Path mirroring must follow the newly selected alliance");
 
 // 		Translation2d hub = FieldConstants.Hub.hubPosition(alliance);
-// 		double hubToRobotDirection = alliance == Alliance.Blue ? 1.0 : -1.0;
+// 		double hubToRobotDirection = alliance == Alliance.BLUE ? 1.0 : -1.0;
 // 		Pose2d aimStart = new Pose2d(hub.plus(new Translation2d(hubToRobotDirection * 2.0, 0.8)),
 // 				Rotation2d.fromDegrees(90.0));
 // 		container.drivetrain.resetPose(aimStart);
@@ -579,7 +583,7 @@
 // 		assertTrue(Math.abs(shooter.getVelocity()) > 1.0,
 // 				() -> "The simulated shooter did not physically spin up: velocity=" + shooter.getVelocity()
 // 						+ ", setpoint=" + shooter.getVelocitySetpoint() + ", battery="
-// 						+ edu.wpi.first.wpilibj.RobotController.getBatteryVoltage() + ", command="
+// 						+ org.wpilib.system.RobotController.getBatteryVoltage() + ", command="
 // 						+ (shooter.getCurrentCommand() == null ? "none" : shooter.getCurrentCommand().getName()));
 
 // 		controller.setXButton(false);
@@ -799,15 +803,15 @@
 
 // 	private void verifyAutonomousShotTimesOutSafely() {
 // 		Translation2d hub = FieldConstants.Hub.hubPosition();
-// 		Alliance alliance = DriverStation.getAlliance().orElseThrow();
+// 		Alliance alliance = MatchState.getAlliance().orElseThrow();
 // 		// Use a calibrated mid-range point so static-friction chatter at the hood's
 // 		// zero stop
 // 		// cannot make this whole-robot timing test nondeterministic.
 // 		double shooterDistanceMeters = Units.inchesToMeters(123.24);
 // 		double robotCenterDistanceMeters = shooterDistanceMeters +
 // ShooterConstants.SHOOTER_EXIT_TRANSLATION.getX();
-// 		double fieldDirection = alliance == Alliance.Blue ? 1.0 : -1.0;
-// 		Rotation2d startingHeading = alliance == Alliance.Blue ? Rotation2d.kPi : Rotation2d.kZero;
+// 		double fieldDirection = alliance == Alliance.BLUE ? 1.0 : -1.0;
+// 		Rotation2d startingHeading = alliance == Alliance.BLUE ? Rotation2d.kPi : Rotation2d.kZero;
 // 		container.drivetrain.resetPose(new Pose2d(
 // 				hub.plus(new Translation2d(fieldDirection * robotCenterDistanceMeters, 0.0)),
 // startingHeading));
@@ -863,11 +867,11 @@
 // 						solution.hoodRotations()));
 // 				previousReadiness = readiness;
 // 			}
-// 			double translationSpeed = Math.hypot(state.Speeds.vxMetersPerSecond,
-// state.Speeds.vyMetersPerSecond);
+// 			double translationSpeed = Math.hypot(state.Speeds.vx,
+// state.Speeds.vy);
 // 			bestMotionRatio = Math.min(bestMotionRatio,
 // 					Math.max(translationSpeed / ShooterConstants.MAX_SHOOTING_TRANSLATION_METERS_PER_SECOND,
-// 							Math.abs(state.Speeds.omegaRadiansPerSecond)
+// 							Math.abs(state.Speeds.omega)
 // 									/ ShooterConstants.MAX_SHOOTING_ROTATION_RADIANS_PER_SECOND));
 // 			bestHeadingErrorDegrees = Math.min(bestHeadingErrorDegrees,
 // 					Math.abs(state.Pose.getRotation().minus(solution.targetHeading()).getDegrees()));
@@ -993,10 +997,10 @@
 // 					&&
 // Math.abs(container.drivetrain.getState().Pose.getRotation().minus(prepared.targetHeading())
 // 							.getDegrees()) < ShooterConstants.HEADING_READY_TOLERANCE_DEGREES
-// 					&& Math.hypot(speeds.vxMetersPerSecond,
-// 							speeds.vyMetersPerSecond) < ShooterConstants.MAX_SHOOTING_TRANSLATION_METERS_PER_SECOND
+// 					&& Math.hypot(speeds.vx,
+// 							speeds.vy) < ShooterConstants.MAX_SHOOTING_TRANSLATION_METERS_PER_SECOND
 // 					&& Math.abs(
-// 							speeds.omegaRadiansPerSecond) < ShooterConstants.MAX_SHOOTING_ROTATION_RADIANS_PER_SECOND;
+// 							speeds.omega) < ShooterConstants.MAX_SHOOTING_ROTATION_RADIANS_PER_SECOND;
 // 			stablePreparationCycles = ready ? stablePreparationCycles + 1 : 0;
 // 		}
 // 		assertEquals(10, stablePreparationCycles, "Timing regression requires an actually settled

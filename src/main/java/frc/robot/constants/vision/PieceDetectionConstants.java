@@ -1,8 +1,8 @@
 package frc.robot.constants.vision;
 
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
 
 public final class PieceDetectionConstants {
   public record PieceDetectionConfig(Transform3d robotToCameraTransform) {}

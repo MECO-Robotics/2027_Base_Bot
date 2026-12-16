@@ -1,6 +1,6 @@
 package frc.robot.util;
 
-import edu.wpi.first.wpilibj.Timer;
+import org.wpilib.system.Timer;
 import java.util.function.DoubleSupplier;
 
 /** Collects summary stats for a single SysId run without publishing live telemetry. */
@@ -26,7 +26,7 @@ public class SysIdRunStats {
   }
 
   public void start() {
-    startTimeSec = Timer.getFPGATimestamp();
+    startTimeSec = Timer.getTimestamp();
     startPosition = positionSupplier.getAsDouble();
     startVelocity = velocitySupplier.getAsDouble();
     endPosition = startPosition;
@@ -43,7 +43,7 @@ public class SysIdRunStats {
   }
 
   public void finish() {
-    endTimeSec = Timer.getFPGATimestamp();
+    endTimeSec = Timer.getTimestamp();
   }
 
   public double getDurationSec() {

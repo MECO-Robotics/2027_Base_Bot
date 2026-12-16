@@ -1,8 +1,5 @@
 package frc.robot.subsystems.flywheel;
 
-import static edu.wpi.first.units.Units.RotationsPerSecond;
-import static edu.wpi.first.units.Units.RotationsPerSecondPerSecond;
-
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.configs.FeedbackConfigs;
@@ -18,13 +15,13 @@ import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.simulation.BatterySim;
-import edu.wpi.first.wpilibj.simulation.DCMotorSim;
-import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import org.wpilib.math.util.Units;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.system.RobotController;
+import org.wpilib.simulation.BatterySim;
+import org.wpilib.simulation.DCMotorSim;
+import org.wpilib.simulation.RoboRioSim;
 import frc.robot.constants.types.FlywheelConstants.FlywheelGains;
 import frc.robot.constants.types.FlywheelConstants.FlywheelHardwareConfig;
 
@@ -61,7 +58,7 @@ public class FlywheelIOSimTalonFX implements FlywheelIO {
 
     plant =
         new DCMotorSim(
-            LinearSystemId.createDCMotorSystem(
+            Models.singleJointedArmFromPhysicalConstants(
                 simMotorModel, config.momentOfInertiaKgMetersSquared(), config.gearRatio()),
             simMotorModel);
 
@@ -100,23 +97,23 @@ public class FlywheelIOSimTalonFX implements FlywheelIO {
   @Override
   public void updateInputs(FlywheelIOInputs inputs) {
     double availableVoltage = RobotController.getBatteryVoltage();
-    double measuredPosition = plant.getAngularPositionRotations();
-    double measuredVelocity = plant.getAngularVelocity().in(RotationsPerSecond);
+    double measuredPosition = Units.radiansToRotations(plant.getAngularPosition());
+    double measuredVelocity = Units.radiansToRotations(plant.getAngularVelocity());
     syncTalonSimState(measuredPosition, measuredVelocity, availableVoltage);
     double appliedVoltage =
         velocityControlActive
             ? calculateClosedLoopVoltage(measuredVelocity, availableVoltage)
-            : MathUtil.clamp(commandedVoltage, -availableVoltage, availableVoltage);
+            : Math.clamp(commandedVoltage, -availableVoltage, availableVoltage);
     plant.setInputVoltage(appliedVoltage);
     plant.update(0.02);
 
     double loadedBatteryVoltage =
-        BatterySim.calculateDefaultBatteryLoadedVoltage(plant.getCurrentDrawAmps());
+        BatterySim.calculateDefaultBatteryLoadedVoltage(plant.getCurrentDraw());
     RoboRioSim.setVInVoltage(loadedBatteryVoltage);
 
-    measuredPosition = plant.getAngularPositionRotations();
-    measuredVelocity = plant.getAngularVelocity().in(RotationsPerSecond);
-    double measuredAcceleration = plant.getAngularAcceleration().in(RotationsPerSecondPerSecond);
+    measuredPosition = Units.radiansToRotations(plant.getAngularPosition());
+    measuredVelocity = Units.radiansToRotations(plant.getAngularVelocity());
+    double measuredAcceleration = Units.radiansToRotations(plant.getAngularAcceleration());
     syncTalonSimState(measuredPosition, measuredVelocity, loadedBatteryVoltage);
 
     inputs.velocity = measuredVelocity;
@@ -130,7 +127,7 @@ public class FlywheelIOSimTalonFX implements FlywheelIO {
       motorVelocities[i] = measuredVelocity;
       motorAccelerations[i] = measuredAcceleration;
       motorVoltages[i] = appliedVoltage;
-      motorCurrents[i] = plant.getCurrentDrawAmps();
+      motorCurrents[i] = plant.getCurrentDraw();
     }
 
     inputs.motorPositions = motorPositions;
@@ -150,11 +147,11 @@ public class FlywheelIOSimTalonFX implements FlywheelIO {
 
   @Override
   public void applySimulatedLoad(double energyJoules) {
-    double omega = plant.getAngularVelocityRadPerSec();
+    double omega = plant.getAngularVelocity();
     double remainingOmega =
         frc.robot.simulation.FlywheelEnergy.afterShot(
             omega, config.momentOfInertiaKgMetersSquared(), energyJoules);
-    plant.setState(plant.getAngularPositionRad(), remainingOmega);
+    plant.setState(plant.getAngularPosition(), remainingOmega);
   }
 
   @Override
@@ -205,7 +202,7 @@ public class FlywheelIOSimTalonFX implements FlywheelIO {
         gains.kP() * (velocitySetpoint - measuredVelocity)
             + gains.kS() * sign
             + gains.kV() * velocitySetpoint;
-    return MathUtil.clamp(output, -availableVoltage, availableVoltage);
+    return Math.clamp(output, -availableVoltage, availableVoltage);
   }
 
   private void syncTalonSimState(
@@ -213,7 +210,7 @@ public class FlywheelIOSimTalonFX implements FlywheelIO {
     double rotorPosition = mechanismPosition * config.gearRatio();
     double rotorVelocity = mechanismVelocity * config.gearRatio();
     double rotorAcceleration =
-        plant.getAngularAcceleration().in(RotationsPerSecondPerSecond) * config.gearRatio();
+        Units.radiansToRotations(plant.getAngularAcceleration()) * config.gearRatio();
     for (TalonFX motor : motors) {
       motor.getSimState().setSupplyVoltage(supplyVoltage);
       motor.getSimState().setRawRotorPosition(rotorPosition);
